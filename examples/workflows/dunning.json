@@ -1,0 +1,12 @@
+{
+  "name": "dunning",
+  "nodes": [
+    {"id": "charge",   "kind": "branch", "queue": "billing", "job_kind": "billing.charge"},
+    {"id": "receipt",  "kind": "task",   "queue": "billing", "job_kind": "billing.receipt", "depends_on": ["charge"], "when": "$.charge.result.status == \"ok\""},
+    {"id": "wait",     "kind": "sleep",  "depends_on": ["charge"], "when": "$.charge.result.status == \"failed\"", "sleep_from_input": "retry_delay"},
+    {"id": "retry",    "kind": "branch", "queue": "billing", "job_kind": "billing.charge", "depends_on": ["wait"]},
+    {"id": "receipt2", "kind": "task",   "queue": "billing", "job_kind": "billing.receipt", "depends_on": ["retry"], "when": "$.retry.result.status == \"ok\""},
+    {"id": "email",    "kind": "task",   "queue": "billing", "job_kind": "billing.email", "depends_on": ["retry"], "when": "$.retry.result.status == \"failed\""},
+    {"id": "escalate", "kind": "task",   "queue": "billing", "job_kind": "billing.escalate", "depends_on": ["email"]}
+  ]
+}

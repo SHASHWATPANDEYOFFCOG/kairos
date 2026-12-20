@@ -1,0 +1,11 @@
+{
+  "name": "settlement",
+  "nodes": [
+    {"id": "start",     "kind": "task", "queue": "settlement", "job_kind": "settle.start"},
+    {"id": "fetch_visa", "kind": "task", "queue": "settlement", "job_kind": "settle.fetch", "depends_on": ["start"]},
+    {"id": "fetch_mc",   "kind": "task", "queue": "settlement", "job_kind": "settle.fetch", "depends_on": ["start"]},
+    {"id": "fetch_amex", "kind": "task", "queue": "settlement", "job_kind": "settle.fetch", "depends_on": ["start"]},
+    {"id": "reconcile", "kind": "task", "queue": "settlement", "job_kind": "settle.reconcile", "depends_on": ["fetch_visa", "fetch_mc", "fetch_amex"]},
+    {"id": "report",    "kind": "task", "queue": "settlement", "job_kind": "settle.report", "depends_on": ["reconcile"]}
+  ]
+}
