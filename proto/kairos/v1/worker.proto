@@ -1,0 +1,68 @@
+syntax = "proto3";
+
+package kairos.v1;
+
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+
+message PollRequest {
+  repeated string queues = 1;
+  int32 capacity = 2;
+  string worker_id = 3;
+  string sdk = 4;
+  string sdk_version = 5;
+}
+message Task {
+  string job_id = 1;
+  string kind = 2;
+  google.protobuf.Struct payload = 3;
+  int32 attempt = 4;
+  google.protobuf.Timestamp lease_expires_at = 5;
+  string idempotency_key = 6;
+  int64 lease_token = 7; // echo back on Complete and Fail
+  string traceparent = 8;
+  string queue = 9;
+  int32 timeout_seconds = 10;
+  string tenant_id = 11;
+}
+message PollResponse {
+  Task task = 1;
+}
+
+message LeaseRef {
+  string job_id = 1;
+  int64 lease_token = 2;
+}
+message HeartbeatRequest {
+  repeated LeaseRef leases = 1;
+  string worker_id = 2;
+}
+message HeartbeatResponse {
+  repeated string lost_job_ids = 1; // stop work on these: the lease moved on
+}
+
+message CompleteRequest {
+  string job_id = 1;
+  int64 lease_token = 2;
+  google.protobuf.Struct result = 3;
+  string worker_id = 4;
+}
+message CompleteResponse {}
+
+message FailRequest {
+  string job_id = 1;
+  int64 lease_token = 2;
+  string error = 3;
+  bool retryable = 4;
+  string worker_id = 5;
+}
+message FailResponse {
+  string outcome = 1; // retry | dead | cancelled
+}
+
+service WorkerService {
+  rpc Poll(PollRequest) returns (stream PollResponse);
+  rpc Heartbeat(HeartbeatRequest) returns (HeartbeatResponse);
+  rpc Complete(CompleteRequest) returns (CompleteResponse);
+  rpc Fail(FailRequest) returns (FailResponse);
+}

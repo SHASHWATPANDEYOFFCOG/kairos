@@ -1,0 +1,87 @@
+syntax = "proto3";
+
+package kairos.v1;
+
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+
+message JobTemplate {
+  string kind = 1;
+  google.protobuf.Struct payload = 2;
+  int32 priority = 3;
+  int32 max_attempts = 4;
+  int32 timeout_seconds = 5;
+}
+
+message Schedule {
+  string id = 1;
+  string name = 2;
+  string queue = 3;
+  string cron_expr = 4;
+  string timezone = 5;
+  JobTemplate job_template = 6;
+  string misfire_policy = 7; // skip | fire_once | fire_all
+  google.protobuf.Timestamp next_fire_at = 8;
+  bool paused = 9;
+}
+
+message CreateScheduleRequest {
+  string name = 1;
+  string queue = 2;
+  string cron_expr = 3;
+  string timezone = 4;
+  JobTemplate job_template = 5;
+  string misfire_policy = 6;
+}
+message CreateScheduleResponse {
+  Schedule schedule = 1;
+}
+
+message UpdateScheduleRequest {
+  string name = 1;
+  optional string cron_expr = 2;
+  optional string timezone = 3;
+  optional string misfire_policy = 4;
+  optional bool paused = 5;
+  JobTemplate job_template = 6; // replaced when set
+}
+message UpdateScheduleResponse {
+  Schedule schedule = 1;
+}
+
+message PauseScheduleRequest {
+  string name = 1;
+}
+message PauseScheduleResponse {
+  Schedule schedule = 1;
+}
+
+message DeleteScheduleRequest {
+  string name = 1;
+}
+message DeleteScheduleResponse {}
+
+message ListSchedulesRequest {}
+message ListSchedulesResponse {
+  repeated Schedule schedules = 1;
+}
+
+message PreviewScheduleRequest {
+  string cron_expr = 1;
+  string timezone = 2;
+  int32 count = 3; // default 10
+}
+message PreviewScheduleResponse {
+  repeated google.protobuf.Timestamp next_fires = 1;
+  repeated string wall_times = 2; // in the schedule's zone
+  repeated string dst_warnings = 3;
+}
+
+service CronService {
+  rpc CreateSchedule(CreateScheduleRequest) returns (CreateScheduleResponse);
+  rpc UpdateSchedule(UpdateScheduleRequest) returns (UpdateScheduleResponse);
+  rpc PauseSchedule(PauseScheduleRequest) returns (PauseScheduleResponse);
+  rpc DeleteSchedule(DeleteScheduleRequest) returns (DeleteScheduleResponse);
+  rpc ListSchedules(ListSchedulesRequest) returns (ListSchedulesResponse);
+  rpc PreviewSchedule(PreviewScheduleRequest) returns (PreviewScheduleResponse);
+}

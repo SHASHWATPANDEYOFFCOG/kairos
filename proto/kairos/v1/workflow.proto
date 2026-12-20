@@ -1,0 +1,90 @@
+syntax = "proto3";
+
+package kairos.v1;
+
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+import "kairos/v1/job.proto";
+
+message Workflow {
+  string id = 1;
+  string name = 2;
+  int32 version = 3;
+  string definition_json = 4; // dag.Definition as JSON
+  repeated string topo_order = 5;
+  google.protobuf.Timestamp created_at = 6;
+}
+
+message RunNode {
+  string node = 1;
+  string job_id = 2;
+  JobState state = 3;
+  string kind = 4; // task | sleep | branch
+  repeated string depends_on = 5;
+  string when = 6;
+  google.protobuf.Timestamp run_at = 7;
+}
+
+message WorkflowRun {
+  string id = 1;
+  string workflow_id = 2;
+  string workflow_name = 3;
+  string state = 4; // running | succeeded | failed | cancelled
+  string failure_policy = 5;
+  google.protobuf.Struct input = 6;
+  google.protobuf.Timestamp started_at = 7;
+  google.protobuf.Timestamp finished_at = 8;
+  repeated RunNode nodes = 9;
+}
+
+message RegisterWorkflowRequest {
+  string definition_json = 1;
+}
+message RegisterWorkflowResponse {
+  Workflow workflow = 1;
+}
+
+message StartWorkflowRequest {
+  string name = 1;
+  int32 version = 2; // 0 = latest
+  google.protobuf.Struct input = 3;
+  string failure_policy = 4; // fail_fast (default) | continue
+}
+message StartWorkflowResponse {
+  WorkflowRun run = 1;
+}
+
+message GetWorkflowRunRequest {
+  string id = 1;
+}
+message GetWorkflowRunResponse {
+  WorkflowRun run = 1;
+}
+
+message CancelWorkflowRunRequest {
+  string id = 1;
+}
+message CancelWorkflowRunResponse {
+  WorkflowRun run = 1;
+}
+
+message ListWorkflowsRequest {}
+message ListWorkflowsResponse {
+  repeated Workflow workflows = 1;
+}
+
+message ListRunsRequest {
+  int32 page_size = 1;
+}
+message ListRunsResponse {
+  repeated WorkflowRun runs = 1;
+}
+
+service WorkflowService {
+  rpc RegisterWorkflow(RegisterWorkflowRequest) returns (RegisterWorkflowResponse);
+  rpc StartWorkflow(StartWorkflowRequest) returns (StartWorkflowResponse);
+  rpc GetWorkflowRun(GetWorkflowRunRequest) returns (GetWorkflowRunResponse);
+  rpc CancelWorkflowRun(CancelWorkflowRunRequest) returns (CancelWorkflowRunResponse);
+  rpc ListWorkflows(ListWorkflowsRequest) returns (ListWorkflowsResponse);
+  rpc ListRuns(ListRunsRequest) returns (ListRunsResponse);
+}

@@ -1,0 +1,174 @@
+syntax = "proto3";
+
+package kairos.v1;
+
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+
+enum JobState {
+  JOB_STATE_UNSPECIFIED = 0;
+  JOB_STATE_BLOCKED = 1;
+  JOB_STATE_SCHEDULED = 2;
+  JOB_STATE_READY = 3;
+  JOB_STATE_LEASED = 4;
+  JOB_STATE_SUCCEEDED = 5;
+  JOB_STATE_SKIPPED = 6;
+  JOB_STATE_DEAD = 7;
+  JOB_STATE_CANCELLED = 8;
+}
+
+message Job {
+  string id = 1;
+  string queue = 2;
+  string kind = 3;
+  google.protobuf.Struct payload = 4;
+  int32 priority = 5;
+  JobState state = 6;
+  google.protobuf.Timestamp run_at = 7;
+  int32 attempts = 8;
+  int32 max_attempts = 9;
+  int32 timeout_seconds = 10;
+  google.protobuf.Timestamp deadline = 11;
+  string idempotency_key = 12;
+  string concurrency_key = 13;
+  google.protobuf.Struct result = 14;
+  string last_error = 15;
+  string workflow_run_id = 16;
+  string workflow_node = 17;
+  int32 partition_id = 18;
+  google.protobuf.Timestamp lease_expires_at = 19;
+  string lease_worker_id = 20;
+  google.protobuf.Timestamp created_at = 21;
+  google.protobuf.Timestamp finished_at = 22;
+  bool payload_sensitive = 23;
+  string node_kind = 24;
+}
+
+message EnqueueRequest {
+  string queue = 1;
+  string kind = 2; // 'http.request' is reserved for kairos-worker
+  google.protobuf.Struct payload = 3;
+  int32 priority = 4; // higher runs first within a queue
+  google.protobuf.Timestamp run_at = 5; // default: now
+  int32 max_attempts = 6; // default from queue
+  int32 timeout_seconds = 7; // lease length; heartbeats extend it
+  google.protobuf.Timestamp deadline = 8; // never start after this
+  string idempotency_key = 9;
+  string concurrency_key = 10; // at most one leased job per key
+  bool payload_sensitive = 11; // never sent to an LLM; redacted in logs
+}
+message EnqueueResponse {
+  Job job = 1;
+  bool deduplicated = 2;
+}
+
+message EnqueueBatchRequest {
+  repeated EnqueueRequest jobs = 1; // at most 500
+}
+message EnqueueBatchResponse {
+  repeated EnqueueResponse results = 1;
+}
+
+message GetJobRequest {
+  string id = 1;
+}
+message GetJobResponse {
+  Job job = 1;
+}
+
+message ListJobsRequest {
+  string queue = 1;
+  JobState state = 2;
+  string kind = 3;
+  string idempotency_key = 4;
+  int32 page_size = 5;
+  string page_token = 6;
+}
+message ListJobsResponse {
+  repeated Job jobs = 1;
+  string next_page_token = 2;
+}
+
+message CancelJobRequest {
+  string id = 1;
+}
+message CancelJobResponse {
+  Job job = 1;
+}
+
+message RetryJobRequest {
+  string id = 1;
+}
+message RetryJobResponse {
+  Job job = 1;
+}
+
+message Attempt {
+  int32 attempt = 1;
+  string worker_id = 2;
+  string node_id = 3;
+  int64 epoch = 4;
+  google.protobuf.Timestamp started_at = 5;
+  google.protobuf.Timestamp finished_at = 6;
+  string outcome = 7;
+  string error = 8;
+}
+message ListAttemptsRequest {
+  string job_id = 1;
+}
+message ListAttemptsResponse {
+  repeated Attempt attempts = 1;
+}
+
+message JobEvent {
+  int64 id = 1;
+  JobState from_state = 2;
+  JobState to_state = 3;
+  string node_id = 4;
+  int64 epoch = 5;
+  string worker_id = 6;
+  string actor = 7;
+  google.protobuf.Timestamp at = 8;
+}
+message ListJobEventsRequest {
+  string job_id = 1;
+}
+message ListJobEventsResponse {
+  repeated JobEvent events = 1;
+}
+
+message ListDeadJobsRequest {
+  string queue = 1;
+  int32 page_size = 2;
+  string page_token = 3;
+}
+message ListDeadJobsResponse {
+  repeated Job jobs = 1;
+  string next_page_token = 2;
+}
+
+message ReplayDeadJobsRequest {
+  string queue = 1;
+  string kind = 2;
+  string fingerprint = 3;
+  google.protobuf.Timestamp since = 4;
+  google.protobuf.Timestamp until = 5;
+  bool dry_run = 6; // count only
+}
+message ReplayDeadJobsResponse {
+  int32 matched = 1;
+  int32 replayed = 2;
+}
+
+service JobService {
+  rpc Enqueue(EnqueueRequest) returns (EnqueueResponse);
+  rpc EnqueueBatch(EnqueueBatchRequest) returns (EnqueueBatchResponse);
+  rpc GetJob(GetJobRequest) returns (GetJobResponse);
+  rpc ListJobs(ListJobsRequest) returns (ListJobsResponse);
+  rpc CancelJob(CancelJobRequest) returns (CancelJobResponse);
+  rpc RetryJob(RetryJobRequest) returns (RetryJobResponse);
+  rpc ListAttempts(ListAttemptsRequest) returns (ListAttemptsResponse);
+  rpc ListJobEvents(ListJobEventsRequest) returns (ListJobEventsResponse);
+  rpc ListDeadJobs(ListDeadJobsRequest) returns (ListDeadJobsResponse);
+  rpc ReplayDeadJobs(ReplayDeadJobsRequest) returns (ReplayDeadJobsResponse);
+}

@@ -1,0 +1,52 @@
+syntax = "proto3";
+
+package kairos.v1;
+
+import "google/protobuf/timestamp.proto";
+
+message Node {
+  string id = 1;
+  string rpc_address = 2;
+  google.protobuf.Timestamp started_at = 3;
+  google.protobuf.Timestamp heartbeat_at = 4;
+  bool live = 5;
+  int32 partitions_owned = 6;
+}
+message Partition {
+  int32 id = 1;
+  string owner_node = 2;
+  int64 epoch = 3;
+  google.protobuf.Timestamp lease_expires_at = 4;
+  int64 due_count = 5;
+}
+message ClusterEvent {
+  int64 id = 1;
+  string kind = 2;
+  int32 partition_id = 3;
+  string node_id = 4;
+  int64 epoch = 5;
+  string detail = 6;
+  google.protobuf.Timestamp at = 7;
+}
+
+message ListNodesRequest {}
+message ListNodesResponse {
+  repeated Node nodes = 1;
+}
+message ListPartitionsRequest {}
+message ListPartitionsResponse {
+  repeated Partition partitions = 1;
+}
+message ListClusterEventsRequest {
+  google.protobuf.Timestamp since = 1;
+  int32 limit = 2;
+}
+message ListClusterEventsResponse {
+  repeated ClusterEvent events = 1;
+}
+
+service ClusterService {
+  rpc ListNodes(ListNodesRequest) returns (ListNodesResponse);
+  rpc ListPartitions(ListPartitionsRequest) returns (ListPartitionsResponse);
+  rpc ListClusterEvents(ListClusterEventsRequest) returns (ListClusterEventsResponse);
+}
