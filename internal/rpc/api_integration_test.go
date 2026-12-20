@@ -156,7 +156,12 @@ func TestAPIQueueLifecycleAndTenantIsolation(t *testing.T) {
 	if n := count("SELECT count(*) FROM audit_log WHERE tenant_id = $1 AND action LIKE 'queue.%'", tenantA); n != 3 {
 		t.Fatalf("audit rows for tenant A queue actions = %d, want 3 (create, pause, update)", n)
 	}
-	c.wantCode("/kairos.v1.QueueService/GetQueueStats", tokA, map[string]any{"name": "emails"}, "unimplemented")
+	// An empty queue: no depth, and it is the tenant's only queue, so its weight share is 1.
+	stats := c.ok("/kairos.v1.QueueService/GetQueueStats", tokA, map[string]any{"name": "emails"})
+	if stats["weightShare"] != float64(1) || stats["depthByState"] != nil {
+		t.Fatalf("stats for an empty queue: %v", stats)
+	}
+	c.wantCode("/kairos.v1.QueueService/GetQueueStats", tokA, map[string]any{"name": "nope"}, "not_found")
 }
 
 func TestAPIAuthFailures(t *testing.T) {

@@ -38,6 +38,40 @@ var required = map[string]auth.Role{
 	"/kairos.v1.QueueService/ResumeQueue":        auth.RoleAdmin,
 	"/kairos.v1.QueueService/ListQueues":         auth.RoleViewer,
 	"/kairos.v1.QueueService/GetQueueStats":      auth.RoleViewer,
+
+	"/kairos.v1.JobService/Enqueue":        auth.RoleDeveloper,
+	"/kairos.v1.JobService/EnqueueBatch":   auth.RoleDeveloper,
+	"/kairos.v1.JobService/GetJob":         auth.RoleViewer,
+	"/kairos.v1.JobService/ListJobs":       auth.RoleViewer,
+	"/kairos.v1.JobService/ListAttempts":   auth.RoleViewer,
+	"/kairos.v1.JobService/ListJobEvents":  auth.RoleViewer,
+	"/kairos.v1.JobService/ListDeadJobs":   auth.RoleViewer,
+	"/kairos.v1.JobService/CancelJob":      auth.RoleOperator,
+	"/kairos.v1.JobService/RetryJob":       auth.RoleOperator,
+	"/kairos.v1.JobService/ReplayDeadJobs": auth.RoleOperator,
+
+	"/kairos.v1.WorkerService/Poll":      auth.RoleDeveloper,
+	"/kairos.v1.WorkerService/Heartbeat": auth.RoleDeveloper,
+	"/kairos.v1.WorkerService/Complete":  auth.RoleDeveloper,
+	"/kairos.v1.WorkerService/Fail":      auth.RoleDeveloper,
+
+	"/kairos.v1.ClusterService/ListNodes":         auth.RoleViewer,
+	"/kairos.v1.ClusterService/ListPartitions":    auth.RoleViewer,
+	"/kairos.v1.ClusterService/ListClusterEvents": auth.RoleViewer,
+
+	"/kairos.v1.CronService/CreateSchedule":  auth.RoleDeveloper,
+	"/kairos.v1.CronService/UpdateSchedule":  auth.RoleDeveloper,
+	"/kairos.v1.CronService/PauseSchedule":   auth.RoleDeveloper,
+	"/kairos.v1.CronService/DeleteSchedule":  auth.RoleDeveloper,
+	"/kairos.v1.CronService/ListSchedules":   auth.RoleViewer,
+	"/kairos.v1.CronService/PreviewSchedule": auth.RoleViewer,
+
+	"/kairos.v1.WorkflowService/RegisterWorkflow":  auth.RoleDeveloper,
+	"/kairos.v1.WorkflowService/StartWorkflow":     auth.RoleDeveloper,
+	"/kairos.v1.WorkflowService/CancelWorkflowRun": auth.RoleDeveloper,
+	"/kairos.v1.WorkflowService/GetWorkflowRun":    auth.RoleViewer,
+	"/kairos.v1.WorkflowService/ListWorkflows":     auth.RoleViewer,
+	"/kairos.v1.WorkflowService/ListRuns":          auth.RoleViewer,
 }
 
 var public = map[string]bool{procSignup: true, procLogin: true, "/kairos.v1.AuthService/Refresh": true}
