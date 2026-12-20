@@ -3,6 +3,15 @@ on: [push, pull_request]
 permissions:
   contents: read
 jobs:
+  proto:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: go.mod }
+      - run: go install github.com/bufbuild/buf/cmd/buf@v1.76.0 google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.12 connectrpc.com/connect/v2/cmd/protoc-gen-connect-go@v2.2.0
+      - run: buf lint
+      - run: buf generate && git diff --exit-code -- internal/gen  # generated code must be committed and current
   go:
     runs-on: ubuntu-latest
     steps:

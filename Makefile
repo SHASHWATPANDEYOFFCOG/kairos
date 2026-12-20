@@ -15,12 +15,16 @@ migrate:
 	@echo "migrations arrive in Phase 1 (goose)"; exit 1
 
 generate:
-	@echo "buf + sqlc codegen arrives in Phase 1"; exit 1
+	buf lint
+	buf generate
+	@echo "(sqlc arrives with the first migrations)"
 
 lint:
 	go vet ./...
 	golangci-lint run ./...
 
+# -race needs cgo + a 64-bit gcc whose install path has no spaces
+# (on this Windows machine: C:\kdev\mingw64\bin first on PATH).
 test:
 	go test -race ./...
 
