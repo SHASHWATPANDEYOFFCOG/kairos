@@ -33,7 +33,10 @@ jobs:
           docker compose -f deploy/compose/docker-compose.yml up -d --wait
           docker compose -f deploy/compose/docker-compose.yml exec -T postgres \
             psql -U kairos_migrator -d kairos -c "SELECT extversion FROM pg_extension WHERE extname='vector';"
-      - run: go test -race -tags=integration -count=1 ./...
+      - name: integration tests (RLS + API, against real Postgres)
+        env:
+          KAIROS_TEST_DATABASE_URL: postgres://kairos_migrator:kairos_dev_only@localhost:5432/postgres?sslmode=disable
+        run: go test -race -tags=integration -count=1 ./...
   web:
     runs-on: ubuntu-latest
     steps:

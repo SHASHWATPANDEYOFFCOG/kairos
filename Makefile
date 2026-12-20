@@ -11,8 +11,13 @@ up:
 down:
 	$(COMPOSE) down
 
+# DATABASE_URL_MIGRATOR defaults to the Compose database (see .env.example).
+DATABASE_URL_MIGRATOR ?= postgres://kairos_migrator:kairos_dev_only@localhost:5432/kairos?sslmode=disable
+KAIROS_TEST_DATABASE_URL ?= postgres://kairos_migrator:kairos_dev_only@localhost:5432/postgres?sslmode=disable
+export DATABASE_URL_MIGRATOR KAIROS_TEST_DATABASE_URL
+
 migrate:
-	@echo "migrations arrive in Phase 1 (goose)"; exit 1
+	go run ./cmd/kairos-migrate up
 
 generate:
 	buf lint
@@ -32,8 +37,9 @@ cover:
 	go test -coverprofile=coverage.out ./internal/...
 	go tool cover -func=coverage.out | tail -n 1
 
+# Each test creates and drops its own kairos_test_* database.
 test-integration:
-	go test -race -tags=integration ./...
+	go test -race -tags=integration -count=1 ./...
 
 eval chaos bench demo:
 	@echo "$@ is not implemented yet (see docs/PROGRESS.md)"; exit 1
