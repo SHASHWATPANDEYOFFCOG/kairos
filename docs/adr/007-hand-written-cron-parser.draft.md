@@ -19,4 +19,4 @@ Kairos must fire cron schedules exactly once across nodes and across DST changes
 - Fall-back days lose a second firing for hourly schedules in the repeated hour, by design. Document this in the cron editor's DST warning.
 
 ## Status
-Draft (agent). Awaiting the developer's rewrite and approval.
+Draft. Awaiting rewrite and approval.

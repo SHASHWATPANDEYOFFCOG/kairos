@@ -109,7 +109,7 @@ Route (app)
 - SSRF blocklist is a superset of SPEC §6.8: [ADR-014 draft](adr/014-ssrf-strategy.draft.md).
 
 ## Open questions for the developer
-1. **Module path.** I used `kairos`. Third-party code can't `go get` it, which matters for `sdk/go`. What is your GitHub path (e.g. `github.com/<you>/kairos`)?
+1. ~~Module path~~ Resolved: `github.com/shashwatpandeyoffcog/kairos`.
 2. **Docker.** Install Docker Desktop (with WSL2) to unblock Phases 0–2. With 5.8 GB RAM, the full 3-replica + observability stack will be tight; plan to run observability only when needed.
 3. **Race detector.** Install a 64-bit gcc (WinLibs or MSYS2 `mingw-w64-x86_64-gcc`) and put it before `C:\MinGW\bin` on PATH, or run tests in WSL.
 4. **Misfire details (SPEC §6.6 is silent).** I key a `fire_once` catch-up by the *latest* due time, and `fire_all` keeps the *most recent* 100 due times. Agree?

@@ -17,4 +17,4 @@ Tenants supply callback URLs that `kairos-worker` calls from inside our network.
 - Callbacks to private networks are impossible, even for self-hosters. An explicit per-tenant allow-list would be a future ADR.
 
 ## Status
-Draft (agent). Awaiting the developer's rewrite and approval.
+Draft. Awaiting rewrite and approval.

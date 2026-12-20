@@ -19,4 +19,4 @@ Branch nodes mean some children must not run. The engine needs one rule for when
 - `skipped` is a terminal state the UI must render distinctly (hatched).
 
 ## Status
-Draft (agent). Awaiting the developer's rewrite and approval.
+Draft. Awaiting rewrite and approval.

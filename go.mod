@@ -1,4 +1,4 @@
-module kairos
+module github.com/shashwatpandeyoffcog/kairos
 
 go 1.27.5
 
