@@ -1,0 +1,92 @@
+syntax = "proto3";
+
+package kairos.v1;
+
+import "google/protobuf/duration.proto";
+
+message Queue {
+  string id = 1;
+  string name = 2;
+  bool system = 3; // _ai.* queues
+  int32 weight = 4; // 1..100, DRR share
+  int32 max_concurrency = 5;
+  int32 rate_limit_per_sec = 6; // 0 = unlimited
+  int32 default_max_attempts = 7;
+  int32 default_timeout_seconds = 8;
+  int32 backoff_base_ms = 9;
+  int32 backoff_max_ms = 10;
+  bool paused = 11;
+}
+
+service QueueService {
+  rpc CreateQueue(CreateQueueRequest) returns (CreateQueueResponse);
+  rpc UpdateQueue(UpdateQueueRequest) returns (UpdateQueueResponse);
+  rpc PauseQueue(PauseQueueRequest) returns (PauseQueueResponse);
+  rpc ResumeQueue(ResumeQueueRequest) returns (ResumeQueueResponse);
+  rpc ListQueues(ListQueuesRequest) returns (ListQueuesResponse);
+  rpc GetQueueStats(GetQueueStatsRequest) returns (GetQueueStatsResponse);
+}
+
+message CreateQueueRequest {
+  string name = 1; // ^[a-z0-9][a-z0-9._-]{0,62}$; names starting with '_' are reserved
+  int32 weight = 2;
+  int32 max_concurrency = 3;
+  int32 rate_limit_per_sec = 4;
+  int32 default_max_attempts = 5;
+  int32 default_timeout_seconds = 6;
+  int32 backoff_base_ms = 7;
+  int32 backoff_max_ms = 8;
+}
+message CreateQueueResponse {
+  Queue queue = 1;
+}
+
+// Unset optional fields are left unchanged.
+message UpdateQueueRequest {
+  string name = 1;
+  optional int32 weight = 2;
+  optional int32 max_concurrency = 3;
+  optional int32 rate_limit_per_sec = 4;
+  optional int32 default_max_attempts = 5;
+  optional int32 default_timeout_seconds = 6;
+  optional int32 backoff_base_ms = 7;
+  optional int32 backoff_max_ms = 8;
+}
+message UpdateQueueResponse {
+  Queue queue = 1;
+}
+
+message PauseQueueRequest {
+  string name = 1;
+}
+message PauseQueueResponse {
+  Queue queue = 1;
+}
+
+message ResumeQueueRequest {
+  string name = 1;
+}
+message ResumeQueueResponse {
+  Queue queue = 1;
+}
+
+message ListQueuesRequest {
+  int32 page_size = 1;
+  string page_token = 2; // opaque cursor over (created_at, id)
+}
+message ListQueuesResponse {
+  repeated Queue queues = 1;
+  string next_page_token = 2;
+}
+
+message GetQueueStatsRequest {
+  string name = 1;
+}
+message GetQueueStatsResponse {
+  map<string, int64> depth_by_state = 1;
+  int32 inflight = 2;
+  google.protobuf.Duration oldest_ready_lag = 3;
+  double dispatched_per_sec = 4;
+  double fairness_share = 5; // measured share of dispatches vs configured weight share
+  double weight_share = 6;
+}
