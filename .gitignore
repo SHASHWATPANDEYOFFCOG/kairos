@@ -7,3 +7,4 @@ node_modules/
 apps/web/out/
 .qodo/
 sdk/ts/dist/
+chaos/results/*-logs/
