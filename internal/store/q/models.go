@@ -5,11 +5,146 @@
 package q
 
 import (
+	"database/sql/driver"
+	"fmt"
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgtype"
 )
+
+type JobState string
+
+const (
+	JobStateBlocked   JobState = "blocked"
+	JobStateScheduled JobState = "scheduled"
+	JobStateReady     JobState = "ready"
+	JobStateLeased    JobState = "leased"
+	JobStateSucceeded JobState = "succeeded"
+	JobStateSkipped   JobState = "skipped"
+	JobStateDead      JobState = "dead"
+	JobStateCancelled JobState = "cancelled"
+)
+
+func (e *JobState) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = JobState(s)
+	case string:
+		*e = JobState(s)
+	default:
+		return fmt.Errorf("unsupported scan type for JobState: %T", src)
+	}
+	return nil
+}
+
+type NullJobState struct {
+	JobState JobState
+	Valid    bool // Valid is true if JobState is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullJobState) Scan(value interface{}) error {
+	if value == nil {
+		ns.JobState, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.JobState.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullJobState) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.JobState), nil
+}
+
+type MisfirePolicy string
+
+const (
+	MisfirePolicySkip     MisfirePolicy = "skip"
+	MisfirePolicyFireOnce MisfirePolicy = "fire_once"
+	MisfirePolicyFireAll  MisfirePolicy = "fire_all"
+)
+
+func (e *MisfirePolicy) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = MisfirePolicy(s)
+	case string:
+		*e = MisfirePolicy(s)
+	default:
+		return fmt.Errorf("unsupported scan type for MisfirePolicy: %T", src)
+	}
+	return nil
+}
+
+type NullMisfirePolicy struct {
+	MisfirePolicy MisfirePolicy
+	Valid         bool // Valid is true if MisfirePolicy is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullMisfirePolicy) Scan(value interface{}) error {
+	if value == nil {
+		ns.MisfirePolicy, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.MisfirePolicy.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullMisfirePolicy) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.MisfirePolicy), nil
+}
+
+type NodeKind string
+
+const (
+	NodeKindTask   NodeKind = "task"
+	NodeKindSleep  NodeKind = "sleep"
+	NodeKindBranch NodeKind = "branch"
+)
+
+func (e *NodeKind) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = NodeKind(s)
+	case string:
+		*e = NodeKind(s)
+	default:
+		return fmt.Errorf("unsupported scan type for NodeKind: %T", src)
+	}
+	return nil
+}
+
+type NullNodeKind struct {
+	NodeKind NodeKind
+	Valid    bool // Valid is true if NodeKind is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullNodeKind) Scan(value interface{}) error {
+	if value == nil {
+		ns.NodeKind, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.NodeKind.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullNodeKind) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.NodeKind), nil
+}
 
 type ApiKey struct {
 	ID         uuid.UUID
@@ -29,9 +164,116 @@ type AuditLog struct {
 	TenantID uuid.UUID
 	Actor    string
 	Action   string
-	Target   pgtype.Text
+	Target   *string
 	Detail   []byte
 	At       time.Time
+}
+
+type ClusterEvent struct {
+	ID          int64
+	Kind        string
+	PartitionID *int16
+	NodeID      *string
+	Epoch       *int64
+	Detail      []byte
+	At          time.Time
+}
+
+type CronFire struct {
+	ScheduleID uuid.UUID
+	TenantID   uuid.UUID
+	FireTime   time.Time
+	JobID      uuid.UUID
+}
+
+type CronSchedule struct {
+	ID            uuid.UUID
+	TenantID      uuid.UUID
+	QueueID       uuid.UUID
+	PartitionID   int16
+	Name          string
+	CronExpr      string
+	Timezone      string
+	JobTemplate   []byte
+	MisfirePolicy MisfirePolicy
+	NextFireAt    time.Time
+	Paused        bool
+	CreatedAt     time.Time
+}
+
+type Job struct {
+	ID               uuid.UUID
+	TenantID         uuid.UUID
+	QueueID          uuid.UUID
+	PartitionID      int16
+	Kind             string
+	NodeKind         NodeKind
+	Payload          []byte
+	PayloadSensitive bool
+	Priority         int16
+	State            JobState
+	RunAt            time.Time
+	Attempts         int32
+	MaxAttempts      int32
+	TimeoutS         int32
+	DeadlineAt       *time.Time
+	IdempotencyKey   *string
+	ConcurrencyKey   *string
+	LeaseWorkerID    *string
+	LeaseEpoch       *int64
+	LeaseExpiresAt   *time.Time
+	Result           []byte
+	LastError        *string
+	WorkflowRunID    *uuid.UUID
+	WorkflowNode     *string
+	PendingDeps      int32
+	SucceededParents int32
+	BranchCondition  *string
+	SleepMs          *int64
+	CronScheduleID   *uuid.UUID
+	Traceparent      *string
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+	FinishedAt       *time.Time
+}
+
+type JobAttempt struct {
+	JobID      uuid.UUID
+	Attempt    int32
+	TenantID   uuid.UUID
+	WorkerID   string
+	NodeID     string
+	Epoch      int64
+	StartedAt  time.Time
+	FinishedAt *time.Time
+	Outcome    *string
+	Error      *string
+}
+
+type JobEvent struct {
+	ID        int64
+	TenantID  uuid.UUID
+	JobID     uuid.UUID
+	FromState NullJobState
+	ToState   JobState
+	NodeID    *string
+	Epoch     *int64
+	WorkerID  *string
+	Actor     string
+	At        time.Time
+}
+
+type JobEventsDefault struct {
+	ID        int64
+	TenantID  uuid.UUID
+	JobID     uuid.UUID
+	FromState NullJobState
+	ToState   JobState
+	NodeID    *string
+	Epoch     *int64
+	WorkerID  *string
+	Actor     string
+	At        time.Time
 }
 
 type Membership struct {
@@ -39,6 +281,20 @@ type Membership struct {
 	UserID    uuid.UUID
 	Role      string
 	CreatedAt time.Time
+}
+
+type Node struct {
+	ID          string
+	RpcAddress  string
+	StartedAt   time.Time
+	HeartbeatAt time.Time
+}
+
+type Partition struct {
+	ID             int16
+	OwnerNode      *string
+	Epoch          int64
+	LeaseExpiresAt *time.Time
 }
 
 type Queue struct {
@@ -87,4 +343,41 @@ type User struct {
 	Email        string
 	PasswordHash string
 	CreatedAt    time.Time
+}
+
+type Worker struct {
+	ID         string
+	TenantID   uuid.UUID
+	Queues     []string
+	Sdk        string
+	SdkVersion string
+	LastSeenAt time.Time
+}
+
+type Workflow struct {
+	ID         uuid.UUID
+	TenantID   uuid.UUID
+	Name       string
+	Version    int32
+	Definition []byte
+	TopoOrder  []string
+	CreatedAt  time.Time
+}
+
+type WorkflowEdge struct {
+	WorkflowRunID uuid.UUID
+	TenantID      uuid.UUID
+	ParentJobID   uuid.UUID
+	ChildJobID    uuid.UUID
+}
+
+type WorkflowRun struct {
+	ID            uuid.UUID
+	TenantID      uuid.UUID
+	WorkflowID    uuid.UUID
+	State         string
+	FailurePolicy string
+	Input         []byte
+	StartedAt     time.Time
+	FinishedAt    *time.Time
 }

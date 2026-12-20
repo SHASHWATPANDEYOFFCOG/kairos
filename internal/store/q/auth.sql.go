@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const createAPIKey = `-- name: CreateAPIKey :one
@@ -140,7 +139,7 @@ type InsertAuditParams struct {
 	TenantID uuid.UUID
 	Actor    string
 	Action   string
-	Target   pgtype.Text
+	Target   *string
 	Detail   []byte
 }
 

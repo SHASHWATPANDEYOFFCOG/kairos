@@ -11,6 +11,7 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"google.golang.org/protobuf/types/known/durationpb"
 
 	v1 "github.com/shashwatpandeyoffcog/kairos/internal/gen/kairos/v1"
 	"github.com/shashwatpandeyoffcog/kairos/internal/store/q"
@@ -219,8 +220,65 @@ func (s *QueueServer) ListQueues(ctx context.Context, req *v1.ListQueuesRequest)
 	return resp, nil
 }
 
-func (s *QueueServer) GetQueueStats(ctx context.Context, _ *v1.GetQueueStatsRequest) (*v1.GetQueueStatsResponse, error) {
-	return nil, newErr(ctx, connect.CodeUnimplemented, "queue stats need the jobs table (Phase 2)")
+// GetQueueStats reports depth by state, in-flight count, lag, the 5-minute
+// dispatch rate, and the measured share of the tenant's dispatches against
+// the configured weight share (the DRR fairness check).
+func (s *QueueServer) GetQueueStats(ctx context.Context, req *v1.GetQueueStatsRequest) (*v1.GetQueueStatsResponse, error) {
+	p := principal(ctx)
+	resp := &v1.GetQueueStatsResponse{DepthByState: map[string]int64{}}
+	err := tenancy.Tx(ctx, s.pool, tenancy.Scope{Tenant: &p.TenantID}, func(qs *q.Queries) error {
+		qu, err := qs.GetQueue(ctx, q.GetQueueParams{TenantID: p.TenantID, Name: req.GetName()})
+		if err != nil {
+			return err
+		}
+		resp.Inflight = qu.Inflight
+		rows, err := qs.QueueStats(ctx, q.QueueStatsParams{TenantID: p.TenantID, QueueID: qu.ID})
+		if err != nil {
+			return err
+		}
+		for _, r := range rows {
+			resp.DepthByState[string(r.State)] = r.N
+		}
+		lag, err := qs.OldestReadyAge(ctx, q.OldestReadyAgeParams{TenantID: p.TenantID, QueueID: qu.ID})
+		if err != nil {
+			return err
+		}
+		resp.OldestReadyLag = durationpb.New(time.Duration(lag * float64(time.Second)))
+		all, err := qs.ListQueues(ctx, q.ListQueuesParams{TenantID: p.TenantID, PageSize: 1000})
+		if err != nil {
+			return err
+		}
+		var mine, total int64
+		var weightActive, weightAll int32
+		for _, other := range all {
+			t, err := qs.QueueThroughput(ctx, q.QueueThroughputParams{TenantID: p.TenantID, QueueID: other.ID})
+			if err != nil {
+				return err
+			}
+			total += t.Dispatched5m
+			if t.Dispatched5m > 0 || other.ID == qu.ID {
+				weightActive += other.Weight
+			}
+			weightAll += other.Weight
+			if other.ID == qu.ID {
+				mine = t.Dispatched5m
+			}
+		}
+		resp.DispatchedPerSec = float64(mine) / 300
+		if total > 0 {
+			resp.FairnessShare = float64(mine) / float64(total)
+		}
+		if weightActive > 0 {
+			resp.WeightShare = float64(qu.Weight) / float64(weightActive)
+		} else if weightAll > 0 {
+			resp.WeightShare = float64(qu.Weight) / float64(weightAll)
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, dbErr(ctx, s.log, err, "queue "+req.GetName())
+	}
+	return resp, nil
 }
 
 func audit(ctx context.Context, qs *q.Queries, p tenancy.Principal, action, target string, detail any) error {
@@ -229,6 +287,8 @@ func audit(ctx context.Context, qs *q.Queries, p tenancy.Principal, action, targ
 		b = []byte("{}")
 	}
 	params := q.InsertAuditParams{TenantID: p.TenantID, Actor: p.Actor, Action: action, Detail: b}
-	params.Target.String, params.Target.Valid = target, target != ""
+	if target != "" {
+		params.Target = &target
+	}
 	return qs.InsertAudit(ctx, params)
 }
