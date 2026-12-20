@@ -26,6 +26,38 @@ import (
 // New returns a pool connected as the migrator (superuser) to a fresh database.
 func New(t testing.TB) *pgxpool.Pool {
 	t.Helper()
+	pool, _ := NewWithURL(t)
+	return pool
+}
+
+// AsRole opens a pool on the same database as a login role such as
+// kairos_api, whose password is KAIROS_TEST_ROLE_PASSWORD (default
+// "kairos_dev_only", matching db/init/002-dev-roles.sql).
+func AsRole(t testing.TB, dbURL, role string) *pgxpool.Pool {
+	t.Helper()
+	u, err := url.Parse(dbURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pw := os.Getenv("KAIROS_TEST_ROLE_PASSWORD")
+	if pw == "" {
+		pw = "kairos_dev_only"
+	}
+	u.User = url.UserPassword(role, pw)
+	pool, err := pgxpool.New(context.Background(), u.String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := pool.Ping(context.Background()); err != nil {
+		t.Fatalf("connect as %s (does the role have LOGIN and a password?): %v", role, err)
+	}
+	t.Cleanup(pool.Close)
+	return pool
+}
+
+// NewWithURL is New that also returns the migrator URL of the fresh database.
+func NewWithURL(t testing.TB) (*pgxpool.Pool, string) {
+	t.Helper()
 	base := os.Getenv("KAIROS_TEST_DATABASE_URL")
 	if base == "" {
 		t.Skip("KAIROS_TEST_DATABASE_URL not set")
@@ -71,5 +103,5 @@ func New(t testing.TB) *pgxpool.Pool {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	return pool
+	return pool, u.String()
 }
