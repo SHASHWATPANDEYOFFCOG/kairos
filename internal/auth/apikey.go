@@ -72,7 +72,8 @@ func ScopeAllows(s Scope, procedure string) bool {
 	case ScopeFull:
 		return true
 	case ScopeWorker:
-		return strings.HasPrefix(procedure, "/kairos.v1.WorkerService/")
+		// Workers also discover nodes (SPEC §5: the SDK calls ListNodes every 10 s).
+		return strings.HasPrefix(procedure, "/kairos.v1.WorkerService/") || procedure == "/kairos.v1.ClusterService/ListNodes"
 	case ScopeIngest:
 		return procedure == "/kairos.v1.KnowledgeService/UpsertDocument"
 	}

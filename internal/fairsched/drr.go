@@ -131,3 +131,33 @@ func (s *Scheduler) Next(eligible func(string) bool) (name string, ok bool) {
 func (s *Scheduler) Cancel(name string) {
 	s.Push(name, 1)
 }
+
+// Drop removes a flow from the ring and clears its backlog: the dispatcher
+// found its queue empty, so the in-memory count had drifted above reality.
+// A later Push reactivates it.
+func (s *Scheduler) Drop(name string) {
+	f, ok := s.flows[name]
+	if !ok {
+		return
+	}
+	f.backlog = 0
+	if !f.active {
+		return
+	}
+	for i, n := range s.ring {
+		if n == name {
+			saved := s.pos
+			s.pos = i
+			s.removeAtPos()
+			if saved > i {
+				saved--
+			}
+			if len(s.ring) > 0 {
+				s.pos = saved % len(s.ring)
+			} else {
+				s.pos = 0
+			}
+			return
+		}
+	}
+}

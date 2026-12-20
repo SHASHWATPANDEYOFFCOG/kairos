@@ -85,6 +85,8 @@ func TestScopeAllows(t *testing.T) {
 		{ScopeFull, "/kairos.v1.QueueService/CreateQueue", true},
 		{ScopeWorker, "/kairos.v1.WorkerService/Poll", true},
 		{ScopeWorker, "/kairos.v1.JobService/CancelJob", false},
+		{ScopeWorker, "/kairos.v1.ClusterService/ListNodes", true},
+		{ScopeWorker, "/kairos.v1.ClusterService/ListPartitions", false},
 		{ScopeIngest, "/kairos.v1.KnowledgeService/UpsertDocument", true},
 		{ScopeIngest, "/kairos.v1.KnowledgeService/DeleteDocument", false},
 		{"bogus", "/kairos.v1.WorkerService/Poll", false},

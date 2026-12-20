@@ -27,6 +27,9 @@ func Backoff(failedAttempts int, base, maxDelay time.Duration, r *rand.Rand) tim
 	if ceiling <= 0 {
 		return 0
 	}
+	if r == nil { // global source: safe for concurrent use
+		return time.Duration(rand.Int64N(int64(ceiling) + 1))
+	}
 	return time.Duration(r.Int64N(int64(ceiling) + 1))
 }
 
