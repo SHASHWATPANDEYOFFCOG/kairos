@@ -50,10 +50,11 @@ var required = map[string]auth.Role{
 	"/kairos.v1.JobService/RetryJob":       auth.RoleOperator,
 	"/kairos.v1.JobService/ReplayDeadJobs": auth.RoleOperator,
 
-	"/kairos.v1.WorkerService/Poll":      auth.RoleDeveloper,
-	"/kairos.v1.WorkerService/Heartbeat": auth.RoleDeveloper,
-	"/kairos.v1.WorkerService/Complete":  auth.RoleDeveloper,
-	"/kairos.v1.WorkerService/Fail":      auth.RoleDeveloper,
+	"/kairos.v1.WorkerService/Poll":             auth.RoleDeveloper,
+	"/kairos.v1.WorkerService/Heartbeat":        auth.RoleDeveloper,
+	"/kairos.v1.WorkerService/Complete":         auth.RoleDeveloper,
+	"/kairos.v1.WorkerService/Fail":             auth.RoleDeveloper,
+	"/kairos.v1.WorkerService/GetSigningSecret": auth.RoleDeveloper, // further restricted in the handler
 
 	"/kairos.v1.ClusterService/ListNodes":         auth.RoleViewer,
 	"/kairos.v1.ClusterService/ListPartitions":    auth.RoleViewer,

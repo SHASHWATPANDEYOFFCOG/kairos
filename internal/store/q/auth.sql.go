@@ -114,6 +114,46 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 	return i, err
 }
 
+const currentSigningSecret = `-- name: CurrentSigningSecret :one
+SELECT secret FROM signing_secrets
+WHERE tenant_id = $1 AND (expires_at IS NULL OR expires_at > now())
+ORDER BY created_at DESC LIMIT 1
+`
+
+func (q *Queries) CurrentSigningSecret(ctx context.Context, tenantID uuid.UUID) ([]byte, error) {
+	row := q.db.QueryRow(ctx, currentSigningSecret, tenantID)
+	var secret []byte
+	err := row.Scan(&secret)
+	return secret, err
+}
+
+const expireCurrentSigningSecrets = `-- name: ExpireCurrentSigningSecrets :many
+UPDATE signing_secrets SET expires_at = now() + interval '24 hours'
+WHERE tenant_id = $1 AND expires_at IS NULL
+RETURNING expires_at
+`
+
+// Starts the 24 h overlap window for every secret that has none yet.
+func (q *Queries) ExpireCurrentSigningSecrets(ctx context.Context, tenantID uuid.UUID) ([]*time.Time, error) {
+	rows, err := q.db.Query(ctx, expireCurrentSigningSecrets, tenantID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []*time.Time
+	for rows.Next() {
+		var expires_at *time.Time
+		if err := rows.Scan(&expires_at); err != nil {
+			return nil, err
+		}
+		items = append(items, expires_at)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getUserByEmail = `-- name: GetUserByEmail :one
 SELECT id, email, password_hash, created_at FROM users WHERE lower(email) = lower($1)
 `
@@ -151,6 +191,20 @@ func (q *Queries) InsertAudit(ctx context.Context, arg InsertAuditParams) error 
 		arg.Target,
 		arg.Detail,
 	)
+	return err
+}
+
+const insertSigningSecret = `-- name: InsertSigningSecret :exec
+INSERT INTO signing_secrets (tenant_id, secret) VALUES ($1, $2)
+`
+
+type InsertSigningSecretParams struct {
+	TenantID uuid.UUID
+	Secret   []byte
+}
+
+func (q *Queries) InsertSigningSecret(ctx context.Context, arg InsertSigningSecretParams) error {
+	_, err := q.db.Exec(ctx, insertSigningSecret, arg.TenantID, arg.Secret)
 	return err
 }
 

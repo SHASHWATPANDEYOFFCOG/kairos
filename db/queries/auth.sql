@@ -36,3 +36,17 @@ SELECT * FROM auth_lookup_api_key(@prefix::text);
 -- name: InsertAudit :exec
 INSERT INTO audit_log (tenant_id, actor, action, target, detail)
 VALUES (@tenant_id, @actor, @action, @target, @detail);
+
+-- name: ExpireCurrentSigningSecrets :many
+-- Starts the 24 h overlap window for every secret that has none yet.
+UPDATE signing_secrets SET expires_at = now() + interval '24 hours'
+WHERE tenant_id = @tenant_id AND expires_at IS NULL
+RETURNING expires_at;
+
+-- name: InsertSigningSecret :exec
+INSERT INTO signing_secrets (tenant_id, secret) VALUES (@tenant_id, @secret);
+
+-- name: CurrentSigningSecret :one
+SELECT secret FROM signing_secrets
+WHERE tenant_id = @tenant_id AND (expires_at IS NULL OR expires_at > now())
+ORDER BY created_at DESC LIMIT 1;

@@ -2,6 +2,7 @@ package rpc
 
 import (
 	"context"
+	"encoding/hex"
 	"errors"
 	"log/slog"
 	"time"
@@ -12,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/shashwatpandeyoffcog/kairos/internal/auth"
 	v1 "github.com/shashwatpandeyoffcog/kairos/internal/gen/kairos/v1"
 	"github.com/shashwatpandeyoffcog/kairos/internal/gen/kairos/v1/kairosv1connect"
 	"github.com/shashwatpandeyoffcog/kairos/internal/jobs"
@@ -245,3 +247,26 @@ func (s *WorkerServer) Fail(ctx context.Context, req *v1.FailRequest) (*v1.FailR
 }
 
 var _ = timestamppb.Now
+
+// GetSigningSecret hands kairos-worker the tenant's newest signing secret.
+// Developer-role users cannot read it: only worker-scoped keys (which already
+// receive tenant payloads) and admins can.
+func (s *WorkerServer) GetSigningSecret(ctx context.Context, _ *v1.GetSigningSecretRequest) (*v1.GetSigningSecretResponse, error) {
+	p := principal(ctx)
+	if p.Scope != auth.ScopeWorker && !p.Role.AtLeast(auth.RoleAdmin) {
+		return nil, newErr(ctx, connect.CodePermissionDenied, "signing secrets are readable by worker keys and admins only")
+	}
+	var secret []byte
+	err := tenancy.Tx(ctx, s.pool, tenancy.Scope{Tenant: &p.TenantID}, func(qs *q.Queries) error {
+		var err error
+		secret, err = qs.CurrentSigningSecret(ctx, p.TenantID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil
+		}
+		return err
+	})
+	if err != nil {
+		return nil, dbErr(ctx, s.log, err, "get signing secret")
+	}
+	return &v1.GetSigningSecretResponse{Secret: hex.EncodeToString(secret)}, nil
+}

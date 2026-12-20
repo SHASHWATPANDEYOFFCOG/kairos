@@ -2,6 +2,8 @@ package rpc
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"errors"
 	"log/slog"
 	"net/mail"
@@ -214,6 +216,34 @@ func (s *AuthServer) Refresh(ctx context.Context, _ *v1.RefreshRequest) (*v1.Ref
 func (s *AuthServer) Logout(ctx context.Context, _ *v1.LogoutRequest) (*v1.LogoutResponse, error) {
 	return nil, newErr(ctx, connect.CodeUnimplemented, "logout is not implemented yet (access tokens expire in 15 minutes)")
 }
+
+// RotateSigningSecret creates a new 32-byte callback signing secret. Every
+// older secret gets a 24 h overlap window so receivers can accept both while
+// they switch over. The new secret is returned once, hex-encoded.
 func (s *AuthServer) RotateSigningSecret(ctx context.Context, _ *v1.RotateSigningSecretRequest) (*v1.RotateSigningSecretResponse, error) {
-	return nil, newErr(ctx, connect.CodeUnimplemented, "signing-secret rotation arrives with kairos-worker (Phase 3)")
+	p := principal(ctx)
+	secret := make([]byte, 32)
+	if _, err := rand.Read(secret); err != nil {
+		return nil, dbErr(ctx, s.log, err, "rotate signing secret")
+	}
+	resp := &v1.RotateSigningSecretResponse{Secret: hex.EncodeToString(secret)}
+	err := tenancy.Tx(ctx, s.pool, tenancy.Scope{Tenant: &p.TenantID}, func(qs *q.Queries) error {
+		prev, err := qs.ExpireCurrentSigningSecrets(ctx, p.TenantID)
+		if err != nil {
+			return err
+		}
+		for _, t := range prev {
+			if t != nil {
+				resp.PreviousExpiresAt = timestamppb.New(*t)
+			}
+		}
+		if err := qs.InsertSigningSecret(ctx, q.InsertSigningSecretParams{TenantID: p.TenantID, Secret: secret}); err != nil {
+			return err
+		}
+		return audit(ctx, qs, p, "signing_secret.rotate", "", nil)
+	})
+	if err != nil {
+		return nil, dbErr(ctx, s.log, err, "rotate signing secret")
+	}
+	return resp, nil
 }

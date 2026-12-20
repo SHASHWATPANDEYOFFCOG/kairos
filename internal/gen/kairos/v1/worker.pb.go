@@ -639,6 +639,86 @@ func (x *FailResponse) GetOutcome() string {
 	return ""
 }
 
+type GetSigningSecretRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetSigningSecretRequest) Reset() {
+	*x = GetSigningSecretRequest{}
+	mi := &file_kairos_v1_worker_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetSigningSecretRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetSigningSecretRequest) ProtoMessage() {}
+
+func (x *GetSigningSecretRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_kairos_v1_worker_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetSigningSecretRequest.ProtoReflect.Descriptor instead.
+func (*GetSigningSecretRequest) Descriptor() ([]byte, []int) {
+	return file_kairos_v1_worker_proto_rawDescGZIP(), []int{10}
+}
+
+type GetSigningSecretResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Secret        string                 `protobuf:"bytes,1,opt,name=secret,proto3" json:"secret,omitempty"` // hex; empty when the tenant has never rotated one
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetSigningSecretResponse) Reset() {
+	*x = GetSigningSecretResponse{}
+	mi := &file_kairos_v1_worker_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetSigningSecretResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetSigningSecretResponse) ProtoMessage() {}
+
+func (x *GetSigningSecretResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_kairos_v1_worker_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetSigningSecretResponse.ProtoReflect.Descriptor instead.
+func (*GetSigningSecretResponse) Descriptor() ([]byte, []int) {
+	return file_kairos_v1_worker_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *GetSigningSecretResponse) GetSecret() string {
+	if x != nil {
+		return x.Secret
+	}
+	return ""
+}
+
 var File_kairos_v1_worker_proto protoreflect.FileDescriptor
 
 const file_kairos_v1_worker_proto_rawDesc = "" +
@@ -692,12 +772,16 @@ const file_kairos_v1_worker_proto_rawDesc = "" +
 	"\tretryable\x18\x04 \x01(\bR\tretryable\x12\x1b\n" +
 	"\tworker_id\x18\x05 \x01(\tR\bworkerId\"(\n" +
 	"\fFailResponse\x12\x18\n" +
-	"\aoutcome\x18\x01 \x01(\tR\aoutcome2\x90\x02\n" +
+	"\aoutcome\x18\x01 \x01(\tR\aoutcome\"\x19\n" +
+	"\x17GetSigningSecretRequest\"2\n" +
+	"\x18GetSigningSecretResponse\x12\x16\n" +
+	"\x06secret\x18\x01 \x01(\tR\x06secret2\xed\x02\n" +
 	"\rWorkerService\x129\n" +
 	"\x04Poll\x12\x16.kairos.v1.PollRequest\x1a\x17.kairos.v1.PollResponse0\x01\x12F\n" +
 	"\tHeartbeat\x12\x1b.kairos.v1.HeartbeatRequest\x1a\x1c.kairos.v1.HeartbeatResponse\x12C\n" +
 	"\bComplete\x12\x1a.kairos.v1.CompleteRequest\x1a\x1b.kairos.v1.CompleteResponse\x127\n" +
-	"\x04Fail\x12\x16.kairos.v1.FailRequest\x1a\x17.kairos.v1.FailResponseB\xa9\x01\n" +
+	"\x04Fail\x12\x16.kairos.v1.FailRequest\x1a\x17.kairos.v1.FailResponse\x12[\n" +
+	"\x10GetSigningSecret\x12\".kairos.v1.GetSigningSecretRequest\x1a#.kairos.v1.GetSigningSecretResponseB\xa9\x01\n" +
 	"\rcom.kairos.v1B\vWorkerProtoP\x01ZFgithub.com/shashwatpandeyoffcog/kairos/internal/gen/kairos/v1;kairosv1\xa2\x02\x03KXX\xaa\x02\tKairos.V1\xca\x02\tKairos\\V1\xe2\x02\x15Kairos\\V1\\GPBMetadata\xea\x02\n" +
 	"Kairos::V1b\x06proto3"
 
@@ -713,37 +797,41 @@ func file_kairos_v1_worker_proto_rawDescGZIP() []byte {
 	return file_kairos_v1_worker_proto_rawDescData
 }
 
-var file_kairos_v1_worker_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_kairos_v1_worker_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
 var file_kairos_v1_worker_proto_goTypes = []any{
-	(*PollRequest)(nil),           // 0: kairos.v1.PollRequest
-	(*Task)(nil),                  // 1: kairos.v1.Task
-	(*PollResponse)(nil),          // 2: kairos.v1.PollResponse
-	(*LeaseRef)(nil),              // 3: kairos.v1.LeaseRef
-	(*HeartbeatRequest)(nil),      // 4: kairos.v1.HeartbeatRequest
-	(*HeartbeatResponse)(nil),     // 5: kairos.v1.HeartbeatResponse
-	(*CompleteRequest)(nil),       // 6: kairos.v1.CompleteRequest
-	(*CompleteResponse)(nil),      // 7: kairos.v1.CompleteResponse
-	(*FailRequest)(nil),           // 8: kairos.v1.FailRequest
-	(*FailResponse)(nil),          // 9: kairos.v1.FailResponse
-	(*structpb.Struct)(nil),       // 10: google.protobuf.Struct
-	(*timestamppb.Timestamp)(nil), // 11: google.protobuf.Timestamp
+	(*PollRequest)(nil),              // 0: kairos.v1.PollRequest
+	(*Task)(nil),                     // 1: kairos.v1.Task
+	(*PollResponse)(nil),             // 2: kairos.v1.PollResponse
+	(*LeaseRef)(nil),                 // 3: kairos.v1.LeaseRef
+	(*HeartbeatRequest)(nil),         // 4: kairos.v1.HeartbeatRequest
+	(*HeartbeatResponse)(nil),        // 5: kairos.v1.HeartbeatResponse
+	(*CompleteRequest)(nil),          // 6: kairos.v1.CompleteRequest
+	(*CompleteResponse)(nil),         // 7: kairos.v1.CompleteResponse
+	(*FailRequest)(nil),              // 8: kairos.v1.FailRequest
+	(*FailResponse)(nil),             // 9: kairos.v1.FailResponse
+	(*GetSigningSecretRequest)(nil),  // 10: kairos.v1.GetSigningSecretRequest
+	(*GetSigningSecretResponse)(nil), // 11: kairos.v1.GetSigningSecretResponse
+	(*structpb.Struct)(nil),          // 12: google.protobuf.Struct
+	(*timestamppb.Timestamp)(nil),    // 13: google.protobuf.Timestamp
 }
 var file_kairos_v1_worker_proto_depIdxs = []int32{
-	10, // 0: kairos.v1.Task.payload:type_name -> google.protobuf.Struct
-	11, // 1: kairos.v1.Task.lease_expires_at:type_name -> google.protobuf.Timestamp
+	12, // 0: kairos.v1.Task.payload:type_name -> google.protobuf.Struct
+	13, // 1: kairos.v1.Task.lease_expires_at:type_name -> google.protobuf.Timestamp
 	1,  // 2: kairos.v1.PollResponse.task:type_name -> kairos.v1.Task
 	3,  // 3: kairos.v1.HeartbeatRequest.leases:type_name -> kairos.v1.LeaseRef
-	10, // 4: kairos.v1.CompleteRequest.result:type_name -> google.protobuf.Struct
+	12, // 4: kairos.v1.CompleteRequest.result:type_name -> google.protobuf.Struct
 	0,  // 5: kairos.v1.WorkerService.Poll:input_type -> kairos.v1.PollRequest
 	4,  // 6: kairos.v1.WorkerService.Heartbeat:input_type -> kairos.v1.HeartbeatRequest
 	6,  // 7: kairos.v1.WorkerService.Complete:input_type -> kairos.v1.CompleteRequest
 	8,  // 8: kairos.v1.WorkerService.Fail:input_type -> kairos.v1.FailRequest
-	2,  // 9: kairos.v1.WorkerService.Poll:output_type -> kairos.v1.PollResponse
-	5,  // 10: kairos.v1.WorkerService.Heartbeat:output_type -> kairos.v1.HeartbeatResponse
-	7,  // 11: kairos.v1.WorkerService.Complete:output_type -> kairos.v1.CompleteResponse
-	9,  // 12: kairos.v1.WorkerService.Fail:output_type -> kairos.v1.FailResponse
-	9,  // [9:13] is the sub-list for method output_type
-	5,  // [5:9] is the sub-list for method input_type
+	10, // 9: kairos.v1.WorkerService.GetSigningSecret:input_type -> kairos.v1.GetSigningSecretRequest
+	2,  // 10: kairos.v1.WorkerService.Poll:output_type -> kairos.v1.PollResponse
+	5,  // 11: kairos.v1.WorkerService.Heartbeat:output_type -> kairos.v1.HeartbeatResponse
+	7,  // 12: kairos.v1.WorkerService.Complete:output_type -> kairos.v1.CompleteResponse
+	9,  // 13: kairos.v1.WorkerService.Fail:output_type -> kairos.v1.FailResponse
+	11, // 14: kairos.v1.WorkerService.GetSigningSecret:output_type -> kairos.v1.GetSigningSecretResponse
+	10, // [10:15] is the sub-list for method output_type
+	5,  // [5:10] is the sub-list for method input_type
 	5,  // [5:5] is the sub-list for extension type_name
 	5,  // [5:5] is the sub-list for extension extendee
 	0,  // [0:5] is the sub-list for field type_name
@@ -760,7 +848,7 @@ func file_kairos_v1_worker_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_kairos_v1_worker_proto_rawDesc), len(file_kairos_v1_worker_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   10,
+			NumMessages:   12,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

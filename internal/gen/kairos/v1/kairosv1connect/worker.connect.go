@@ -32,6 +32,9 @@ const (
 	WorkerServiceCompleteProcedure = "/kairos.v1.WorkerService/Complete"
 	// WorkerServiceFailProcedure is the procedure name of the WorkerService's Fail RPC.
 	WorkerServiceFailProcedure = "/kairos.v1.WorkerService/Fail"
+	// WorkerServiceGetSigningSecretProcedure is the procedure name of the WorkerService's
+	// GetSigningSecret RPC.
+	WorkerServiceGetSigningSecretProcedure = "/kairos.v1.WorkerService/GetSigningSecret"
 )
 
 var (
@@ -63,6 +66,13 @@ var (
 			Procedure:  WorkerServiceFailProcedure,
 		}
 	})
+	workerServiceGetSigningSecretSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_kairos_v1_worker_proto.Services().ByName("WorkerService").Methods().ByName("GetSigningSecret"),
+			Procedure:  WorkerServiceGetSigningSecretProcedure,
+		}
+	})
 )
 
 // WorkerServiceClient is a client for the kairos.v1.WorkerService service.
@@ -71,6 +81,10 @@ type WorkerServiceClient interface {
 	Heartbeat(context.Context, *v1.HeartbeatRequest) (*v1.HeartbeatResponse, error)
 	Complete(context.Context, *v1.CompleteRequest) (*v1.CompleteResponse, error)
 	Fail(context.Context, *v1.FailRequest) (*v1.FailResponse, error)
+	// GetSigningSecret returns the tenant's newest callback signing secret so
+	// kairos-worker can sign http.request callbacks. Worker-scoped keys and
+	// admins only.
+	GetSigningSecret(context.Context, *v1.GetSigningSecretRequest) (*v1.GetSigningSecretResponse, error)
 }
 
 // NewWorkerServiceClient constructs a client for the kairos.v1.WorkerService service. Multiple
@@ -105,6 +119,10 @@ type WorkerServiceHandler interface {
 	Heartbeat(context.Context, *v1.HeartbeatRequest) (*v1.HeartbeatResponse, error)
 	Complete(context.Context, *v1.CompleteRequest) (*v1.CompleteResponse, error)
 	Fail(context.Context, *v1.FailRequest) (*v1.FailResponse, error)
+	// GetSigningSecret returns the tenant's newest callback signing secret so
+	// kairos-worker can sign http.request callbacks. Worker-scoped keys and
+	// admins only.
+	GetSigningSecret(context.Context, *v1.GetSigningSecretRequest) (*v1.GetSigningSecretResponse, error)
 }
 
 // RegisterWorkerServiceHandler registers svc as the kairos.v1.WorkerService implementation on
@@ -116,6 +134,7 @@ func RegisterWorkerServiceHandler(server *connect.Server, svc WorkerServiceHandl
 		connect.Method{Spec: workerServiceHeartbeatSpec(), Handler: adapter.heartbeat},
 		connect.Method{Spec: workerServiceCompleteSpec(), Handler: adapter.complete},
 		connect.Method{Spec: workerServiceFailSpec(), Handler: adapter.fail},
+		connect.Method{Spec: workerServiceGetSigningSecretSpec(), Handler: adapter.getSigningSecret},
 	)
 }
 
@@ -153,6 +172,10 @@ func (UnimplementedWorkerServiceHandler) Fail(context.Context, *v1.FailRequest) 
 	return nil, connect.NewError(connect.CodeUnimplemented, "kairos.v1.WorkerService.Fail is not implemented")
 }
 
+func (UnimplementedWorkerServiceHandler) GetSigningSecret(context.Context, *v1.GetSigningSecretRequest) (*v1.GetSigningSecretResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "kairos.v1.WorkerService.GetSigningSecret is not implemented")
+}
+
 type workerServiceClient struct {
 	client *connect.Client
 }
@@ -184,6 +207,14 @@ func (c *workerServiceClient) Complete(ctx context.Context, req *v1.CompleteRequ
 func (c *workerServiceClient) Fail(ctx context.Context, req *v1.FailRequest) (*v1.FailResponse, error) {
 	var res v1.FailResponse
 	if err := c.client.CallUnary(ctx, workerServiceFailSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *workerServiceClient) GetSigningSecret(ctx context.Context, req *v1.GetSigningSecretRequest) (*v1.GetSigningSecretResponse, error) {
+	var res v1.GetSigningSecretResponse
+	if err := c.client.CallUnary(ctx, workerServiceGetSigningSecretSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -229,6 +260,18 @@ func (h workerServiceHandler) fail(ctx context.Context, _ connect.Spec, stream c
 		return err
 	}
 	res, err := h.svc.Fail(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h workerServiceHandler) getSigningSecret(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.GetSigningSecretRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.GetSigningSecret(ctx, &req)
 	if err != nil {
 		return err
 	}

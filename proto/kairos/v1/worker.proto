@@ -60,9 +60,19 @@ message FailResponse {
   string outcome = 1; // retry | dead | cancelled
 }
 
+message GetSigningSecretRequest {}
+
+message GetSigningSecretResponse {
+  string secret = 1; // hex; empty when the tenant has never rotated one
+}
+
 service WorkerService {
   rpc Poll(PollRequest) returns (stream PollResponse);
   rpc Heartbeat(HeartbeatRequest) returns (HeartbeatResponse);
   rpc Complete(CompleteRequest) returns (CompleteResponse);
   rpc Fail(FailRequest) returns (FailResponse);
+  // GetSigningSecret returns the tenant's newest callback signing secret so
+  // kairos-worker can sign http.request callbacks. Worker-scoped keys and
+  // admins only.
+  rpc GetSigningSecret(GetSigningSecretRequest) returns (GetSigningSecretResponse);
 }
