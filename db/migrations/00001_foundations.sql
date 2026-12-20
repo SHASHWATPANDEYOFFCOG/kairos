@@ -146,16 +146,16 @@ CREATE POLICY tenant_isolation ON queues TO kairos_api
 -- the one row needed to authenticate, and nothing else.
 -- +goose StatementBegin
 CREATE FUNCTION auth_lookup_api_key(p_prefix text)
-RETURNS TABLE (id uuid, tenant_id uuid, hash text, scope text, revoked_at timestamptz)
+RETURNS SETOF api_keys
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
-  SELECT id, tenant_id, hash, scope, revoked_at FROM api_keys WHERE prefix = p_prefix
+  SELECT * FROM api_keys WHERE prefix = p_prefix
 $$;
 -- +goose StatementEnd
 -- +goose StatementBegin
 CREATE FUNCTION auth_lookup_refresh_token(p_hash text)
-RETURNS TABLE (id uuid, tenant_id uuid, user_id uuid, expires_at timestamptz, revoked_at timestamptz)
+RETURNS SETOF refresh_tokens
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
-  SELECT id, tenant_id, user_id, expires_at, revoked_at FROM refresh_tokens WHERE token_hash = p_hash
+  SELECT * FROM refresh_tokens WHERE token_hash = p_hash
 $$;
 -- +goose StatementEnd
 REVOKE ALL ON FUNCTION auth_lookup_api_key(text), auth_lookup_refresh_token(text) FROM PUBLIC;
