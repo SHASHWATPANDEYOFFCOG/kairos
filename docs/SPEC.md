@@ -2,7 +2,7 @@
 
 > **One-line guarantee:** Kairos runs delayed, recurring and multi-step work across a cluster where any node can die at any moment without losing a job or running one job twice at the same time. It also explains its own failures with grounded, cited AI answers that can never change job state by themselves.
 
-Kairos merges two earlier designs, **Orbit** and **Kronos**, and adds an LLM + RAG layer. This file is the single source of truth for *what* gets built. `docs/PROMPT.md` covers *how* the AI coding agent builds it, and `CLAUDE.md` holds the standing rules.
+Kairos merges two earlier designs, **Orbit** and **Kronos**, and adds an LLM + RAG layer. This file is the single source of truth for *what* gets built.
 
 The name is a placeholder (kairos is Greek for "the right moment", a sibling word to chronos). To rename the project, find and replace `kairos` / `Kairos` / `KAIROS` before Phase 0.
 
@@ -884,7 +884,6 @@ CI runs every suite in replay mode with deterministic thresholds. A nightly work
 kairos/
 ├── README.md                 # guarantee, failover GIF, AI triage GIF, quick start, 3 hard parts linked to files,
 │                             # results tables, architecture, feature status table, limitations
-├── CLAUDE.md                 # standing rules for the coding agent
 ├── Makefile                  # up down migrate generate test test-integration lint chaos bench eval demo
 ├── .env.example
 ├── buf.yaml buf.gen.yaml sqlc.yaml
@@ -920,7 +919,7 @@ kairos/
 ├── deploy/compose/ deploy/docker/ deploy/observability/ deploy/k8s/ (optional)
 ├── bench/k6/
 ├── docs/
-│   ├── PROMPT.md SPEC.md PROGRESS.md architecture.md database.md security.md scaling.md ai.md webhooks.md deploy.md
+│   ├── SPEC.md architecture.md database.md security.md scaling.md ai.md webhooks.md deploy.md
 │   ├── adr/ benchmarks/ runbooks/
 └── .github/workflows/ci.yml chaos.yml eval-nightly.yml release.yml
 ```
