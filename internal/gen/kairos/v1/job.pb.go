@@ -116,8 +116,12 @@ type Job struct {
 	FinishedAt       *timestamppb.Timestamp `protobuf:"bytes,22,opt,name=finished_at,json=finishedAt,proto3" json:"finished_at,omitempty"`
 	PayloadSensitive bool                   `protobuf:"varint,23,opt,name=payload_sensitive,json=payloadSensitive,proto3" json:"payload_sensitive,omitempty"`
 	NodeKind         string                 `protobuf:"bytes,24,opt,name=node_kind,json=nodeKind,proto3" json:"node_kind,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// Set on dead jobs only: the normalised error signature and its
+	// sha256(kind, signature) fingerprint, used to group identical failures.
+	ErrorSignature string `protobuf:"bytes,25,opt,name=error_signature,json=errorSignature,proto3" json:"error_signature,omitempty"`
+	Fingerprint    string `protobuf:"bytes,26,opt,name=fingerprint,proto3" json:"fingerprint,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *Job) Reset() {
@@ -314,6 +318,20 @@ func (x *Job) GetPayloadSensitive() bool {
 func (x *Job) GetNodeKind() string {
 	if x != nil {
 		return x.NodeKind
+	}
+	return ""
+}
+
+func (x *Job) GetErrorSignature() string {
+	if x != nil {
+		return x.ErrorSignature
+	}
+	return ""
+}
+
+func (x *Job) GetFingerprint() string {
+	if x != nil {
+		return x.Fingerprint
 	}
 	return ""
 }
@@ -1610,7 +1628,7 @@ var File_kairos_v1_job_proto protoreflect.FileDescriptor
 
 const file_kairos_v1_job_proto_rawDesc = "" +
 	"\n" +
-	"\x13kairos/v1/job.proto\x12\tkairos.v1\x1a\x1cgoogle/protobuf/struct.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xce\a\n" +
+	"\x13kairos/v1/job.proto\x12\tkairos.v1\x1a\x1cgoogle/protobuf/struct.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x99\b\n" +
 	"\x03Job\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05queue\x18\x02 \x01(\tR\x05queue\x12\x12\n" +
@@ -1639,7 +1657,9 @@ const file_kairos_v1_job_proto_rawDesc = "" +
 	"\vfinished_at\x18\x16 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"finishedAt\x12+\n" +
 	"\x11payload_sensitive\x18\x17 \x01(\bR\x10payloadSensitive\x12\x1b\n" +
-	"\tnode_kind\x18\x18 \x01(\tR\bnodeKind\"\xbf\x03\n" +
+	"\tnode_kind\x18\x18 \x01(\tR\bnodeKind\x12'\n" +
+	"\x0ferror_signature\x18\x19 \x01(\tR\x0eerrorSignature\x12 \n" +
+	"\vfingerprint\x18\x1a \x01(\tR\vfingerprint\"\xbf\x03\n" +
 	"\x0eEnqueueRequest\x12\x14\n" +
 	"\x05queue\x18\x01 \x01(\tR\x05queue\x12\x12\n" +
 	"\x04kind\x18\x02 \x01(\tR\x04kind\x121\n" +

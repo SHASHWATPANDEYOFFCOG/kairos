@@ -42,6 +42,10 @@ message Job {
   google.protobuf.Timestamp finished_at = 22;
   bool payload_sensitive = 23;
   string node_kind = 24;
+  // Set on dead jobs only: the normalised error signature and its
+  // sha256(kind, signature) fingerprint, used to group identical failures.
+  string error_signature = 25;
+  string fingerprint = 26;
 }
 
 message EnqueueRequest {

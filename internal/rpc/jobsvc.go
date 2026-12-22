@@ -452,7 +452,10 @@ func (s *JobServer) ListDeadJobs(ctx context.Context, req *v1.ListDeadJobsReques
 		}
 		n := &queueNamer{qs, map[uuid.UUID]string{}}
 		for _, j := range rows {
-			resp.Jobs = append(resp.Jobs, jobToProto(j, n.name(ctx, j.QueueID)))
+			pj := jobToProto(j, n.name(ctx, j.QueueID))
+			pj.ErrorSignature = fingerprint.Normalize(str(j.LastError))
+			pj.Fingerprint = fingerprint.Of(j.Kind, pj.ErrorSignature)
+			resp.Jobs = append(resp.Jobs, pj)
 		}
 		return nil
 	})
