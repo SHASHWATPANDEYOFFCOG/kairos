@@ -84,3 +84,20 @@ func (s *ClusterServer) ListClusterEvents(ctx context.Context, req *v1.ListClust
 	}
 	return resp, nil
 }
+
+func (s *ClusterServer) ListWorkers(ctx context.Context, _ *v1.ListWorkersRequest) (*v1.ListWorkersResponse, error) {
+	p := principal(ctx)
+	resp := &v1.ListWorkersResponse{}
+	err := tenancy.Tx(ctx, s.pool, tenancy.Scope{Tenant: &p.TenantID}, func(qs *q.Queries) error {
+		rows, err := qs.ListWorkers(ctx, p.TenantID)
+		for _, w := range rows {
+			resp.Workers = append(resp.Workers, &v1.Worker{Id: w.ID, Queues: w.Queues, Sdk: w.Sdk, SdkVersion: w.SdkVersion,
+				LastSeenAt: timestamppb.New(w.LastSeenAt), Live: w.Live, Inflight: w.Inflight})
+		}
+		return err
+	})
+	if err != nil {
+		return nil, dbErr(ctx, s.log, err, "workers")
+	}
+	return resp, nil
+}

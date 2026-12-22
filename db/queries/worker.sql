@@ -37,8 +37,5 @@ VALUES (@id, @tenant_id, @queues, @sdk, @sdk_version, now())
 ON CONFLICT (tenant_id, id) DO UPDATE SET queues = excluded.queues, sdk = excluded.sdk,
   sdk_version = excluded.sdk_version, last_seen_at = now();
 
--- name: ListWorkers :many
-SELECT * FROM workers WHERE tenant_id = @tenant_id ORDER BY last_seen_at DESC LIMIT 200;
-
 -- name: QueuesByNames :many
 SELECT * FROM queues WHERE tenant_id = @tenant_id AND name = ANY(@names::text[]);

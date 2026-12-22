@@ -32,6 +32,8 @@ const (
 	// ClusterServiceListClusterEventsProcedure is the procedure name of the ClusterService's
 	// ListClusterEvents RPC.
 	ClusterServiceListClusterEventsProcedure = "/kairos.v1.ClusterService/ListClusterEvents"
+	// ClusterServiceListWorkersProcedure is the procedure name of the ClusterService's ListWorkers RPC.
+	ClusterServiceListWorkersProcedure = "/kairos.v1.ClusterService/ListWorkers"
 )
 
 var (
@@ -56,6 +58,13 @@ var (
 			Procedure:  ClusterServiceListClusterEventsProcedure,
 		}
 	})
+	clusterServiceListWorkersSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_kairos_v1_cluster_proto.Services().ByName("ClusterService").Methods().ByName("ListWorkers"),
+			Procedure:  ClusterServiceListWorkersProcedure,
+		}
+	})
 )
 
 // ClusterServiceClient is a client for the kairos.v1.ClusterService service.
@@ -63,6 +72,7 @@ type ClusterServiceClient interface {
 	ListNodes(context.Context, *v1.ListNodesRequest) (*v1.ListNodesResponse, error)
 	ListPartitions(context.Context, *v1.ListPartitionsRequest) (*v1.ListPartitionsResponse, error)
 	ListClusterEvents(context.Context, *v1.ListClusterEventsRequest) (*v1.ListClusterEventsResponse, error)
+	ListWorkers(context.Context, *v1.ListWorkersRequest) (*v1.ListWorkersResponse, error)
 }
 
 // NewClusterServiceClient constructs a client for the kairos.v1.ClusterService service. Multiple
@@ -76,6 +86,7 @@ type ClusterServiceHandler interface {
 	ListNodes(context.Context, *v1.ListNodesRequest) (*v1.ListNodesResponse, error)
 	ListPartitions(context.Context, *v1.ListPartitionsRequest) (*v1.ListPartitionsResponse, error)
 	ListClusterEvents(context.Context, *v1.ListClusterEventsRequest) (*v1.ListClusterEventsResponse, error)
+	ListWorkers(context.Context, *v1.ListWorkersRequest) (*v1.ListWorkersResponse, error)
 }
 
 // RegisterClusterServiceHandler registers svc as the kairos.v1.ClusterService implementation on
@@ -86,6 +97,7 @@ func RegisterClusterServiceHandler(server *connect.Server, svc ClusterServiceHan
 		connect.Method{Spec: clusterServiceListNodesSpec(), Handler: adapter.listNodes},
 		connect.Method{Spec: clusterServiceListPartitionsSpec(), Handler: adapter.listPartitions},
 		connect.Method{Spec: clusterServiceListClusterEventsSpec(), Handler: adapter.listClusterEvents},
+		connect.Method{Spec: clusterServiceListWorkersSpec(), Handler: adapter.listWorkers},
 	)
 }
 
@@ -102,6 +114,10 @@ func (UnimplementedClusterServiceHandler) ListPartitions(context.Context, *v1.Li
 
 func (UnimplementedClusterServiceHandler) ListClusterEvents(context.Context, *v1.ListClusterEventsRequest) (*v1.ListClusterEventsResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "kairos.v1.ClusterService.ListClusterEvents is not implemented")
+}
+
+func (UnimplementedClusterServiceHandler) ListWorkers(context.Context, *v1.ListWorkersRequest) (*v1.ListWorkersResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "kairos.v1.ClusterService.ListWorkers is not implemented")
 }
 
 type clusterServiceClient struct {
@@ -127,6 +143,14 @@ func (c *clusterServiceClient) ListPartitions(ctx context.Context, req *v1.ListP
 func (c *clusterServiceClient) ListClusterEvents(ctx context.Context, req *v1.ListClusterEventsRequest) (*v1.ListClusterEventsResponse, error) {
 	var res v1.ListClusterEventsResponse
 	if err := c.client.CallUnary(ctx, clusterServiceListClusterEventsSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *clusterServiceClient) ListWorkers(ctx context.Context, req *v1.ListWorkersRequest) (*v1.ListWorkersResponse, error) {
+	var res v1.ListWorkersResponse
+	if err := c.client.CallUnary(ctx, clusterServiceListWorkersSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -164,6 +188,18 @@ func (h clusterServiceHandler) listClusterEvents(ctx context.Context, _ connect.
 		return err
 	}
 	res, err := h.svc.ListClusterEvents(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h clusterServiceHandler) listWorkers(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.ListWorkersRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.ListWorkers(ctx, &req)
 	if err != nil {
 		return err
 	}

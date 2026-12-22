@@ -45,8 +45,24 @@ message ListClusterEventsResponse {
   repeated ClusterEvent events = 1;
 }
 
+// Worker is a connected SDK or kairos-worker process in the caller's tenant.
+message Worker {
+  string id = 1;
+  repeated string queues = 2;
+  string sdk = 3;
+  string sdk_version = 4;
+  google.protobuf.Timestamp last_seen_at = 5;
+  bool live = 6; // seen in the last 30 s
+  int32 inflight = 7; // jobs currently leased to this worker
+}
+message ListWorkersRequest {}
+message ListWorkersResponse {
+  repeated Worker workers = 1;
+}
+
 service ClusterService {
   rpc ListNodes(ListNodesRequest) returns (ListNodesResponse);
   rpc ListPartitions(ListPartitionsRequest) returns (ListPartitionsResponse);
   rpc ListClusterEvents(ListClusterEventsRequest) returns (ListClusterEventsResponse);
+  rpc ListWorkers(ListWorkersRequest) returns (ListWorkersResponse);
 }

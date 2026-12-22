@@ -530,6 +530,179 @@ func (x *ListClusterEventsResponse) GetEvents() []*ClusterEvent {
 	return nil
 }
 
+// Worker is a connected SDK or kairos-worker process in the caller's tenant.
+type Worker struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Queues        []string               `protobuf:"bytes,2,rep,name=queues,proto3" json:"queues,omitempty"`
+	Sdk           string                 `protobuf:"bytes,3,opt,name=sdk,proto3" json:"sdk,omitempty"`
+	SdkVersion    string                 `protobuf:"bytes,4,opt,name=sdk_version,json=sdkVersion,proto3" json:"sdk_version,omitempty"`
+	LastSeenAt    *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=last_seen_at,json=lastSeenAt,proto3" json:"last_seen_at,omitempty"`
+	Live          bool                   `protobuf:"varint,6,opt,name=live,proto3" json:"live,omitempty"`         // seen in the last 30 s
+	Inflight      int32                  `protobuf:"varint,7,opt,name=inflight,proto3" json:"inflight,omitempty"` // jobs currently leased to this worker
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Worker) Reset() {
+	*x = Worker{}
+	mi := &file_kairos_v1_cluster_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Worker) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Worker) ProtoMessage() {}
+
+func (x *Worker) ProtoReflect() protoreflect.Message {
+	mi := &file_kairos_v1_cluster_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Worker.ProtoReflect.Descriptor instead.
+func (*Worker) Descriptor() ([]byte, []int) {
+	return file_kairos_v1_cluster_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *Worker) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *Worker) GetQueues() []string {
+	if x != nil {
+		return x.Queues
+	}
+	return nil
+}
+
+func (x *Worker) GetSdk() string {
+	if x != nil {
+		return x.Sdk
+	}
+	return ""
+}
+
+func (x *Worker) GetSdkVersion() string {
+	if x != nil {
+		return x.SdkVersion
+	}
+	return ""
+}
+
+func (x *Worker) GetLastSeenAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.LastSeenAt
+	}
+	return nil
+}
+
+func (x *Worker) GetLive() bool {
+	if x != nil {
+		return x.Live
+	}
+	return false
+}
+
+func (x *Worker) GetInflight() int32 {
+	if x != nil {
+		return x.Inflight
+	}
+	return 0
+}
+
+type ListWorkersRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListWorkersRequest) Reset() {
+	*x = ListWorkersRequest{}
+	mi := &file_kairos_v1_cluster_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListWorkersRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListWorkersRequest) ProtoMessage() {}
+
+func (x *ListWorkersRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_kairos_v1_cluster_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListWorkersRequest.ProtoReflect.Descriptor instead.
+func (*ListWorkersRequest) Descriptor() ([]byte, []int) {
+	return file_kairos_v1_cluster_proto_rawDescGZIP(), []int{10}
+}
+
+type ListWorkersResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Workers       []*Worker              `protobuf:"bytes,1,rep,name=workers,proto3" json:"workers,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListWorkersResponse) Reset() {
+	*x = ListWorkersResponse{}
+	mi := &file_kairos_v1_cluster_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListWorkersResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListWorkersResponse) ProtoMessage() {}
+
+func (x *ListWorkersResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_kairos_v1_cluster_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListWorkersResponse.ProtoReflect.Descriptor instead.
+func (*ListWorkersResponse) Descriptor() ([]byte, []int) {
+	return file_kairos_v1_cluster_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *ListWorkersResponse) GetWorkers() []*Worker {
+	if x != nil {
+		return x.Workers
+	}
+	return nil
+}
+
 var File_kairos_v1_cluster_proto protoreflect.FileDescriptor
 
 const file_kairos_v1_cluster_proto_rawDesc = "" +
@@ -571,11 +744,25 @@ const file_kairos_v1_cluster_proto_rawDesc = "" +
 	"\x05since\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x05since\x12\x14\n" +
 	"\x05limit\x18\x02 \x01(\x05R\x05limit\"L\n" +
 	"\x19ListClusterEventsResponse\x12/\n" +
-	"\x06events\x18\x01 \x03(\v2\x17.kairos.v1.ClusterEventR\x06events2\x8f\x02\n" +
+	"\x06events\x18\x01 \x03(\v2\x17.kairos.v1.ClusterEventR\x06events\"\xd1\x01\n" +
+	"\x06Worker\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
+	"\x06queues\x18\x02 \x03(\tR\x06queues\x12\x10\n" +
+	"\x03sdk\x18\x03 \x01(\tR\x03sdk\x12\x1f\n" +
+	"\vsdk_version\x18\x04 \x01(\tR\n" +
+	"sdkVersion\x12<\n" +
+	"\flast_seen_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"lastSeenAt\x12\x12\n" +
+	"\x04live\x18\x06 \x01(\bR\x04live\x12\x1a\n" +
+	"\binflight\x18\a \x01(\x05R\binflight\"\x14\n" +
+	"\x12ListWorkersRequest\"B\n" +
+	"\x13ListWorkersResponse\x12+\n" +
+	"\aworkers\x18\x01 \x03(\v2\x11.kairos.v1.WorkerR\aworkers2\xdd\x02\n" +
 	"\x0eClusterService\x12F\n" +
 	"\tListNodes\x12\x1b.kairos.v1.ListNodesRequest\x1a\x1c.kairos.v1.ListNodesResponse\x12U\n" +
 	"\x0eListPartitions\x12 .kairos.v1.ListPartitionsRequest\x1a!.kairos.v1.ListPartitionsResponse\x12^\n" +
-	"\x11ListClusterEvents\x12#.kairos.v1.ListClusterEventsRequest\x1a$.kairos.v1.ListClusterEventsResponseB\xaa\x01\n" +
+	"\x11ListClusterEvents\x12#.kairos.v1.ListClusterEventsRequest\x1a$.kairos.v1.ListClusterEventsResponse\x12L\n" +
+	"\vListWorkers\x12\x1d.kairos.v1.ListWorkersRequest\x1a\x1e.kairos.v1.ListWorkersResponseB\xaa\x01\n" +
 	"\rcom.kairos.v1B\fClusterProtoP\x01ZFgithub.com/shashwatpandeyoffcog/kairos/internal/gen/kairos/v1;kairosv1\xa2\x02\x03KXX\xaa\x02\tKairos.V1\xca\x02\tKairos\\V1\xe2\x02\x15Kairos\\V1\\GPBMetadata\xea\x02\n" +
 	"Kairos::V1b\x06proto3"
 
@@ -591,7 +778,7 @@ func file_kairos_v1_cluster_proto_rawDescGZIP() []byte {
 	return file_kairos_v1_cluster_proto_rawDescData
 }
 
-var file_kairos_v1_cluster_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
+var file_kairos_v1_cluster_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
 var file_kairos_v1_cluster_proto_goTypes = []any{
 	(*Node)(nil),                      // 0: kairos.v1.Node
 	(*Partition)(nil),                 // 1: kairos.v1.Partition
@@ -602,28 +789,35 @@ var file_kairos_v1_cluster_proto_goTypes = []any{
 	(*ListPartitionsResponse)(nil),    // 6: kairos.v1.ListPartitionsResponse
 	(*ListClusterEventsRequest)(nil),  // 7: kairos.v1.ListClusterEventsRequest
 	(*ListClusterEventsResponse)(nil), // 8: kairos.v1.ListClusterEventsResponse
-	(*timestamppb.Timestamp)(nil),     // 9: google.protobuf.Timestamp
+	(*Worker)(nil),                    // 9: kairos.v1.Worker
+	(*ListWorkersRequest)(nil),        // 10: kairos.v1.ListWorkersRequest
+	(*ListWorkersResponse)(nil),       // 11: kairos.v1.ListWorkersResponse
+	(*timestamppb.Timestamp)(nil),     // 12: google.protobuf.Timestamp
 }
 var file_kairos_v1_cluster_proto_depIdxs = []int32{
-	9,  // 0: kairos.v1.Node.started_at:type_name -> google.protobuf.Timestamp
-	9,  // 1: kairos.v1.Node.heartbeat_at:type_name -> google.protobuf.Timestamp
-	9,  // 2: kairos.v1.Partition.lease_expires_at:type_name -> google.protobuf.Timestamp
-	9,  // 3: kairos.v1.ClusterEvent.at:type_name -> google.protobuf.Timestamp
+	12, // 0: kairos.v1.Node.started_at:type_name -> google.protobuf.Timestamp
+	12, // 1: kairos.v1.Node.heartbeat_at:type_name -> google.protobuf.Timestamp
+	12, // 2: kairos.v1.Partition.lease_expires_at:type_name -> google.protobuf.Timestamp
+	12, // 3: kairos.v1.ClusterEvent.at:type_name -> google.protobuf.Timestamp
 	0,  // 4: kairos.v1.ListNodesResponse.nodes:type_name -> kairos.v1.Node
 	1,  // 5: kairos.v1.ListPartitionsResponse.partitions:type_name -> kairos.v1.Partition
-	9,  // 6: kairos.v1.ListClusterEventsRequest.since:type_name -> google.protobuf.Timestamp
+	12, // 6: kairos.v1.ListClusterEventsRequest.since:type_name -> google.protobuf.Timestamp
 	2,  // 7: kairos.v1.ListClusterEventsResponse.events:type_name -> kairos.v1.ClusterEvent
-	3,  // 8: kairos.v1.ClusterService.ListNodes:input_type -> kairos.v1.ListNodesRequest
-	5,  // 9: kairos.v1.ClusterService.ListPartitions:input_type -> kairos.v1.ListPartitionsRequest
-	7,  // 10: kairos.v1.ClusterService.ListClusterEvents:input_type -> kairos.v1.ListClusterEventsRequest
-	4,  // 11: kairos.v1.ClusterService.ListNodes:output_type -> kairos.v1.ListNodesResponse
-	6,  // 12: kairos.v1.ClusterService.ListPartitions:output_type -> kairos.v1.ListPartitionsResponse
-	8,  // 13: kairos.v1.ClusterService.ListClusterEvents:output_type -> kairos.v1.ListClusterEventsResponse
-	11, // [11:14] is the sub-list for method output_type
-	8,  // [8:11] is the sub-list for method input_type
-	8,  // [8:8] is the sub-list for extension type_name
-	8,  // [8:8] is the sub-list for extension extendee
-	0,  // [0:8] is the sub-list for field type_name
+	12, // 8: kairos.v1.Worker.last_seen_at:type_name -> google.protobuf.Timestamp
+	9,  // 9: kairos.v1.ListWorkersResponse.workers:type_name -> kairos.v1.Worker
+	3,  // 10: kairos.v1.ClusterService.ListNodes:input_type -> kairos.v1.ListNodesRequest
+	5,  // 11: kairos.v1.ClusterService.ListPartitions:input_type -> kairos.v1.ListPartitionsRequest
+	7,  // 12: kairos.v1.ClusterService.ListClusterEvents:input_type -> kairos.v1.ListClusterEventsRequest
+	10, // 13: kairos.v1.ClusterService.ListWorkers:input_type -> kairos.v1.ListWorkersRequest
+	4,  // 14: kairos.v1.ClusterService.ListNodes:output_type -> kairos.v1.ListNodesResponse
+	6,  // 15: kairos.v1.ClusterService.ListPartitions:output_type -> kairos.v1.ListPartitionsResponse
+	8,  // 16: kairos.v1.ClusterService.ListClusterEvents:output_type -> kairos.v1.ListClusterEventsResponse
+	11, // 17: kairos.v1.ClusterService.ListWorkers:output_type -> kairos.v1.ListWorkersResponse
+	14, // [14:18] is the sub-list for method output_type
+	10, // [10:14] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_kairos_v1_cluster_proto_init() }
@@ -637,7 +831,7 @@ func file_kairos_v1_cluster_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_kairos_v1_cluster_proto_rawDesc), len(file_kairos_v1_cluster_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   9,
+			NumMessages:   12,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

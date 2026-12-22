@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file kairos/v1/cluster.proto.
  */
 export const file_kairos_v1_cluster: GenFile = /*@__PURE__*/
-  fileDesc("ChdrYWlyb3MvdjEvY2x1c3Rlci5wcm90bxIJa2Fpcm9zLnYxIrEBCgROb2RlEgoKAmlkGAEgASgJEhMKC3JwY19hZGRyZXNzGAIgASgJEi4KCnN0YXJ0ZWRfYXQYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEjAKDGhlYXJ0YmVhdF9hdBgEIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDAoEbGl2ZRgFIAEoCBIYChBwYXJ0aXRpb25zX293bmVkGAYgASgFIoMBCglQYXJ0aXRpb24SCgoCaWQYASABKAUSEgoKb3duZXJfbm9kZRgCIAEoCRINCgVlcG9jaBgDIAEoAxI0ChBsZWFzZV9leHBpcmVzX2F0GAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIRCglkdWVfY291bnQYBSABKAMilgEKDENsdXN0ZXJFdmVudBIKCgJpZBgBIAEoAxIMCgRraW5kGAIgASgJEhQKDHBhcnRpdGlvbl9pZBgDIAEoBRIPCgdub2RlX2lkGAQgASgJEg0KBWVwb2NoGAUgASgDEg4KBmRldGFpbBgGIAEoCRImCgJhdBgHIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiEgoQTGlzdE5vZGVzUmVxdWVzdCIzChFMaXN0Tm9kZXNSZXNwb25zZRIeCgVub2RlcxgBIAMoCzIPLmthaXJvcy52MS5Ob2RlIhcKFUxpc3RQYXJ0aXRpb25zUmVxdWVzdCJCChZMaXN0UGFydGl0aW9uc1Jlc3BvbnNlEigKCnBhcnRpdGlvbnMYASADKAsyFC5rYWlyb3MudjEuUGFydGl0aW9uIlQKGExpc3RDbHVzdGVyRXZlbnRzUmVxdWVzdBIpCgVzaW5jZRgBIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDQoFbGltaXQYAiABKAUiRAoZTGlzdENsdXN0ZXJFdmVudHNSZXNwb25zZRInCgZldmVudHMYASADKAsyFy5rYWlyb3MudjEuQ2x1c3RlckV2ZW50Mo8CCg5DbHVzdGVyU2VydmljZRJGCglMaXN0Tm9kZXMSGy5rYWlyb3MudjEuTGlzdE5vZGVzUmVxdWVzdBocLmthaXJvcy52MS5MaXN0Tm9kZXNSZXNwb25zZRJVCg5MaXN0UGFydGl0aW9ucxIgLmthaXJvcy52MS5MaXN0UGFydGl0aW9uc1JlcXVlc3QaIS5rYWlyb3MudjEuTGlzdFBhcnRpdGlvbnNSZXNwb25zZRJeChFMaXN0Q2x1c3RlckV2ZW50cxIjLmthaXJvcy52MS5MaXN0Q2x1c3RlckV2ZW50c1JlcXVlc3QaJC5rYWlyb3MudjEuTGlzdENsdXN0ZXJFdmVudHNSZXNwb25zZWIGcHJvdG8z", [file_google_protobuf_timestamp]);
+  fileDesc("ChdrYWlyb3MvdjEvY2x1c3Rlci5wcm90bxIJa2Fpcm9zLnYxIrEBCgROb2RlEgoKAmlkGAEgASgJEhMKC3JwY19hZGRyZXNzGAIgASgJEi4KCnN0YXJ0ZWRfYXQYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEjAKDGhlYXJ0YmVhdF9hdBgEIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDAoEbGl2ZRgFIAEoCBIYChBwYXJ0aXRpb25zX293bmVkGAYgASgFIoMBCglQYXJ0aXRpb24SCgoCaWQYASABKAUSEgoKb3duZXJfbm9kZRgCIAEoCRINCgVlcG9jaBgDIAEoAxI0ChBsZWFzZV9leHBpcmVzX2F0GAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIRCglkdWVfY291bnQYBSABKAMilgEKDENsdXN0ZXJFdmVudBIKCgJpZBgBIAEoAxIMCgRraW5kGAIgASgJEhQKDHBhcnRpdGlvbl9pZBgDIAEoBRIPCgdub2RlX2lkGAQgASgJEg0KBWVwb2NoGAUgASgDEg4KBmRldGFpbBgGIAEoCRImCgJhdBgHIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiEgoQTGlzdE5vZGVzUmVxdWVzdCIzChFMaXN0Tm9kZXNSZXNwb25zZRIeCgVub2RlcxgBIAMoCzIPLmthaXJvcy52MS5Ob2RlIhcKFUxpc3RQYXJ0aXRpb25zUmVxdWVzdCJCChZMaXN0UGFydGl0aW9uc1Jlc3BvbnNlEigKCnBhcnRpdGlvbnMYASADKAsyFC5rYWlyb3MudjEuUGFydGl0aW9uIlQKGExpc3RDbHVzdGVyRXZlbnRzUmVxdWVzdBIpCgVzaW5jZRgBIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDQoFbGltaXQYAiABKAUiRAoZTGlzdENsdXN0ZXJFdmVudHNSZXNwb25zZRInCgZldmVudHMYASADKAsyFy5rYWlyb3MudjEuQ2x1c3RlckV2ZW50IpgBCgZXb3JrZXISCgoCaWQYASABKAkSDgoGcXVldWVzGAIgAygJEgsKA3NkaxgDIAEoCRITCgtzZGtfdmVyc2lvbhgEIAEoCRIwCgxsYXN0X3NlZW5fYXQYBSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEgwKBGxpdmUYBiABKAgSEAoIaW5mbGlnaHQYByABKAUiFAoSTGlzdFdvcmtlcnNSZXF1ZXN0IjkKE0xpc3RXb3JrZXJzUmVzcG9uc2USIgoHd29ya2VycxgBIAMoCzIRLmthaXJvcy52MS5Xb3JrZXIy3QIKDkNsdXN0ZXJTZXJ2aWNlEkYKCUxpc3ROb2RlcxIbLmthaXJvcy52MS5MaXN0Tm9kZXNSZXF1ZXN0Ghwua2Fpcm9zLnYxLkxpc3ROb2Rlc1Jlc3BvbnNlElUKDkxpc3RQYXJ0aXRpb25zEiAua2Fpcm9zLnYxLkxpc3RQYXJ0aXRpb25zUmVxdWVzdBohLmthaXJvcy52MS5MaXN0UGFydGl0aW9uc1Jlc3BvbnNlEl4KEUxpc3RDbHVzdGVyRXZlbnRzEiMua2Fpcm9zLnYxLkxpc3RDbHVzdGVyRXZlbnRzUmVxdWVzdBokLmthaXJvcy52MS5MaXN0Q2x1c3RlckV2ZW50c1Jlc3BvbnNlEkwKC0xpc3RXb3JrZXJzEh0ua2Fpcm9zLnYxLkxpc3RXb3JrZXJzUmVxdWVzdBoeLmthaXJvcy52MS5MaXN0V29ya2Vyc1Jlc3BvbnNlYgZwcm90bzM", [file_google_protobuf_timestamp]);
 
 /**
  * @generated from message kairos.v1.Node
@@ -240,6 +240,89 @@ export const ListClusterEventsResponseSchema: GenMessage<ListClusterEventsRespon
   messageDesc(file_kairos_v1_cluster, 8);
 
 /**
+ * Worker is a connected SDK or kairos-worker process in the caller's tenant.
+ *
+ * @generated from message kairos.v1.Worker
+ */
+export type Worker = Message<"kairos.v1.Worker"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: repeated string queues = 2;
+   */
+  queues: string[];
+
+  /**
+   * @generated from field: string sdk = 3;
+   */
+  sdk: string;
+
+  /**
+   * @generated from field: string sdk_version = 4;
+   */
+  sdkVersion: string;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp last_seen_at = 5;
+   */
+  lastSeenAt?: Timestamp | undefined;
+
+  /**
+   * seen in the last 30 s
+   *
+   * @generated from field: bool live = 6;
+   */
+  live: boolean;
+
+  /**
+   * jobs currently leased to this worker
+   *
+   * @generated from field: int32 inflight = 7;
+   */
+  inflight: number;
+};
+
+/**
+ * Describes the message kairos.v1.Worker.
+ * Use `create(WorkerSchema)` to create a new message.
+ */
+export const WorkerSchema: GenMessage<Worker> = /*@__PURE__*/
+  messageDesc(file_kairos_v1_cluster, 9);
+
+/**
+ * @generated from message kairos.v1.ListWorkersRequest
+ */
+export type ListWorkersRequest = Message<"kairos.v1.ListWorkersRequest"> & {
+};
+
+/**
+ * Describes the message kairos.v1.ListWorkersRequest.
+ * Use `create(ListWorkersRequestSchema)` to create a new message.
+ */
+export const ListWorkersRequestSchema: GenMessage<ListWorkersRequest> = /*@__PURE__*/
+  messageDesc(file_kairos_v1_cluster, 10);
+
+/**
+ * @generated from message kairos.v1.ListWorkersResponse
+ */
+export type ListWorkersResponse = Message<"kairos.v1.ListWorkersResponse"> & {
+  /**
+   * @generated from field: repeated kairos.v1.Worker workers = 1;
+   */
+  workers: Worker[];
+};
+
+/**
+ * Describes the message kairos.v1.ListWorkersResponse.
+ * Use `create(ListWorkersResponseSchema)` to create a new message.
+ */
+export const ListWorkersResponseSchema: GenMessage<ListWorkersResponse> = /*@__PURE__*/
+  messageDesc(file_kairos_v1_cluster, 11);
+
+/**
  * @generated from service kairos.v1.ClusterService
  */
 export const ClusterService: GenService<{
@@ -266,6 +349,14 @@ export const ClusterService: GenService<{
     methodKind: "unary";
     input: typeof ListClusterEventsRequestSchema;
     output: typeof ListClusterEventsResponseSchema;
+  },
+  /**
+   * @generated from rpc kairos.v1.ClusterService.ListWorkers
+   */
+  listWorkers: {
+    methodKind: "unary";
+    input: typeof ListWorkersRequestSchema;
+    output: typeof ListWorkersResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_kairos_v1_cluster, 0);

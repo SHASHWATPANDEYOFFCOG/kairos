@@ -37,3 +37,9 @@ FROM partitions p ORDER BY p.id;
 
 -- name: ListClusterEvents :many
 SELECT * FROM cluster_events WHERE at >= @since ORDER BY id DESC LIMIT @max_rows;
+
+-- name: ListWorkers :many
+SELECT w.id, w.queues, w.sdk, w.sdk_version, w.last_seen_at,
+  (w.last_seen_at > now() - interval '30 seconds') AS live,
+  (SELECT count(*) FROM jobs j WHERE j.tenant_id = w.tenant_id AND j.state = 'leased' AND j.lease_worker_id = w.id)::int AS inflight
+FROM workers w WHERE w.tenant_id = @tenant_id ORDER BY w.last_seen_at DESC LIMIT 500;

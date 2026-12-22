@@ -125,37 +125,6 @@ func (q *Queries) FinishAttempt(ctx context.Context, arg FinishAttemptParams) er
 	return err
 }
 
-const listWorkers = `-- name: ListWorkers :many
-SELECT id, tenant_id, queues, sdk, sdk_version, last_seen_at FROM workers WHERE tenant_id = $1 ORDER BY last_seen_at DESC LIMIT 200
-`
-
-func (q *Queries) ListWorkers(ctx context.Context, tenantID uuid.UUID) ([]Worker, error) {
-	rows, err := q.db.Query(ctx, listWorkers, tenantID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []Worker
-	for rows.Next() {
-		var i Worker
-		if err := rows.Scan(
-			&i.ID,
-			&i.TenantID,
-			&i.Queues,
-			&i.Sdk,
-			&i.SdkVersion,
-			&i.LastSeenAt,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const lockLeasedJob = `-- name: LockLeasedJob :one
 SELECT j.id, j.tenant_id, j.queue_id, j.partition_id, j.kind, j.node_kind, j.payload, j.payload_sensitive, j.priority, j.state, j.run_at, j.attempts, j.max_attempts, j.timeout_s, j.deadline_at, j.idempotency_key, j.concurrency_key, j.lease_worker_id, j.lease_epoch, j.lease_expires_at, j.result, j.last_error, j.workflow_run_id, j.workflow_node, j.pending_deps, j.succeeded_parents, j.branch_condition, j.sleep_ms, j.cron_schedule_id, j.traceparent, j.created_at, j.updated_at, j.finished_at, q.backoff_base_ms, q.backoff_max_ms FROM jobs j JOIN queues q ON q.id = j.queue_id
 WHERE j.tenant_id = $1 AND j.id = $2 AND j.state = 'leased' AND j.attempts = $3

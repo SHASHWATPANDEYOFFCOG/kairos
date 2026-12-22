@@ -8,6 +8,8 @@ package q
 import (
 	"context"
 	"time"
+
+	"github.com/google/uuid"
 )
 
 const acquirePartition = `-- name: AcquirePartition :one
@@ -177,6 +179,51 @@ func (q *Queries) ListPartitions(ctx context.Context) ([]ListPartitionsRow, erro
 			&i.Epoch,
 			&i.LeaseExpiresAt,
 			&i.Due,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listWorkers = `-- name: ListWorkers :many
+SELECT w.id, w.queues, w.sdk, w.sdk_version, w.last_seen_at,
+  (w.last_seen_at > now() - interval '30 seconds') AS live,
+  (SELECT count(*) FROM jobs j WHERE j.tenant_id = w.tenant_id AND j.state = 'leased' AND j.lease_worker_id = w.id)::int AS inflight
+FROM workers w WHERE w.tenant_id = $1 ORDER BY w.last_seen_at DESC LIMIT 500
+`
+
+type ListWorkersRow struct {
+	ID         string
+	Queues     []string
+	Sdk        string
+	SdkVersion string
+	LastSeenAt time.Time
+	Live       bool
+	Inflight   int32
+}
+
+func (q *Queries) ListWorkers(ctx context.Context, tenantID uuid.UUID) ([]ListWorkersRow, error) {
+	rows, err := q.db.Query(ctx, listWorkers, tenantID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListWorkersRow
+	for rows.Next() {
+		var i ListWorkersRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Queues,
+			&i.Sdk,
+			&i.SdkVersion,
+			&i.LastSeenAt,
+			&i.Live,
+			&i.Inflight,
 		); err != nil {
 			return nil, err
 		}

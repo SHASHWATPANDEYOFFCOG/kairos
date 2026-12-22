@@ -59,6 +59,7 @@ var required = map[string]auth.Role{
 	"/kairos.v1.ClusterService/ListNodes":         auth.RoleViewer,
 	"/kairos.v1.ClusterService/ListPartitions":    auth.RoleViewer,
 	"/kairos.v1.ClusterService/ListClusterEvents": auth.RoleViewer,
+	"/kairos.v1.ClusterService/ListWorkers":       auth.RoleViewer,
 
 	"/kairos.v1.CronService/CreateSchedule":  auth.RoleDeveloper,
 	"/kairos.v1.CronService/UpdateSchedule":  auth.RoleDeveloper,
