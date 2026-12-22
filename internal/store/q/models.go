@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/pgvector/pgvector-go"
 )
 
 type JobState string
@@ -146,6 +147,52 @@ func (ns NullNodeKind) Value() (driver.Value, error) {
 	return string(ns.NodeKind), nil
 }
 
+type RagSource string
+
+const (
+	RagSourceRunbook      RagSource = "runbook"
+	RagSourceAdr          RagSource = "adr"
+	RagSourceDoc          RagSource = "doc"
+	RagSourceIncidentNote RagSource = "incident_note"
+	RagSourceFailure      RagSource = "failure"
+	RagSourceClusterEvent RagSource = "cluster_event"
+)
+
+func (e *RagSource) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = RagSource(s)
+	case string:
+		*e = RagSource(s)
+	default:
+		return fmt.Errorf("unsupported scan type for RagSource: %T", src)
+	}
+	return nil
+}
+
+type NullRagSource struct {
+	RagSource RagSource
+	Valid     bool // Valid is true if RagSource is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullRagSource) Scan(value interface{}) error {
+	if value == nil {
+		ns.RagSource, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.RagSource.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullRagSource) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.RagSource), nil
+}
+
 type ApiKey struct {
 	ID         uuid.UUID
 	TenantID   uuid.UUID
@@ -179,6 +226,27 @@ type ClusterEvent struct {
 	At          time.Time
 }
 
+type CopilotMessage struct {
+	ID               uuid.UUID
+	SessionID        uuid.UUID
+	TenantID         uuid.UUID
+	Role             string
+	Content          string
+	Citations        []byte
+	ToolCalls        []byte
+	RemovedCitations int32
+	TokensIn         *int32
+	TokensOut        *int32
+	CreatedAt        time.Time
+}
+
+type CopilotSession struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	UserID    uuid.UUID
+	CreatedAt time.Time
+}
+
 type CronFire struct {
 	ScheduleID uuid.UUID
 	TenantID   uuid.UUID
@@ -198,6 +266,31 @@ type CronSchedule struct {
 	MisfirePolicy MisfirePolicy
 	NextFireAt    time.Time
 	Paused        bool
+	CreatedAt     time.Time
+}
+
+type FailureFingerprint struct {
+	ID          uuid.UUID
+	TenantID    uuid.UUID
+	Kind        string
+	QueueID     uuid.UUID
+	Fingerprint string
+	Signature   string
+	SampleJobID uuid.UUID
+	Occurrences int64
+	FirstSeenAt time.Time
+	LastSeenAt  time.Time
+	Embedding   pgvector.Vector
+}
+
+type IncidentNote struct {
+	ID            uuid.UUID
+	TenantID      uuid.UUID
+	FingerprintID *uuid.UUID
+	AuthorUserID  uuid.UUID
+	Title         string
+	Body          string
+	Resolution    *string
 	CreatedAt     time.Time
 }
 
@@ -276,6 +369,60 @@ type JobEventsDefault struct {
 	At        time.Time
 }
 
+type JobTriage struct {
+	JobID            uuid.UUID
+	TenantID         uuid.UUID
+	FingerprintID    uuid.UUID
+	Summary          string
+	SuspectedCause   string
+	Confidence       string
+	Citations        []byte
+	RemovedCitations int32
+	ReusedFromJobID  *uuid.UUID
+	Model            *string
+	TokensIn         *int32
+	TokensOut        *int32
+	CreatedAt        time.Time
+}
+
+type LlmCache struct {
+	Key       string
+	TenantID  uuid.UUID
+	Response  []byte
+	CreatedAt time.Time
+	ExpiresAt time.Time
+}
+
+type LlmUsage struct {
+	ID         int64
+	TenantID   uuid.UUID
+	Feature    string
+	Provider   string
+	Model      string
+	TokensIn   int32
+	TokensOut  int32
+	CostMicros int64
+	LatencyMs  int32
+	CacheHit   bool
+	Outcome    string
+	At         time.Time
+}
+
+type LlmUsageDefault struct {
+	ID         int64
+	TenantID   uuid.UUID
+	Feature    string
+	Provider   string
+	Model      string
+	TokensIn   int32
+	TokensOut  int32
+	CostMicros int64
+	LatencyMs  int32
+	CacheHit   bool
+	Outcome    string
+	At         time.Time
+}
+
 type Membership struct {
 	TenantID  uuid.UUID
 	UserID    uuid.UUID
@@ -314,6 +461,30 @@ type Queue struct {
 	CreatedAt          time.Time
 }
 
+type RagChunk struct {
+	ID          uuid.UUID
+	DocumentID  uuid.UUID
+	TenantID    *uuid.UUID
+	Ordinal     int32
+	HeadingPath string
+	Content     string
+	TokenCount  int32
+	Tsv         interface{}
+	Embedding   pgvector.Vector
+	EmbedModel  *string
+}
+
+type RagDocument struct {
+	ID          uuid.UUID
+	TenantID    *uuid.UUID
+	SourceType  RagSource
+	SourceRef   string
+	Title       string
+	ContentHash string
+	Metadata    []byte
+	UpdatedAt   time.Time
+}
+
 type RefreshToken struct {
 	ID        uuid.UUID
 	TenantID  uuid.UUID
@@ -335,6 +506,24 @@ type SigningSecret struct {
 type Tenant struct {
 	ID        uuid.UUID
 	Name      string
+	CreatedAt time.Time
+}
+
+type TenantAiSetting struct {
+	TenantID                uuid.UUID
+	Enabled                 bool
+	ExternalProviderAllowed bool
+	MonthlyTokenBudget      int64
+	SendPayloadFields       []string
+	UpdatedAt               time.Time
+}
+
+type TriageFeedback struct {
+	JobID     uuid.UUID
+	TenantID  uuid.UUID
+	UserID    uuid.UUID
+	Helpful   bool
+	Comment   *string
 	CreatedAt time.Time
 }
 

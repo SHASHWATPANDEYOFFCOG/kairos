@@ -154,6 +154,22 @@ func (q *Queries) ExpireCurrentSigningSecrets(ctx context.Context, tenantID uuid
 	return items, nil
 }
 
+const getMembershipRole = `-- name: GetMembershipRole :one
+SELECT role FROM memberships WHERE tenant_id = $1 AND user_id = $2
+`
+
+type GetMembershipRoleParams struct {
+	TenantID uuid.UUID
+	UserID   uuid.UUID
+}
+
+func (q *Queries) GetMembershipRole(ctx context.Context, arg GetMembershipRoleParams) (string, error) {
+	row := q.db.QueryRow(ctx, getMembershipRole, arg.TenantID, arg.UserID)
+	var role string
+	err := row.Scan(&role)
+	return role, err
+}
+
 const getUserByEmail = `-- name: GetUserByEmail :one
 SELECT id, email, password_hash, created_at FROM users WHERE lower(email) = lower($1)
 `
@@ -190,6 +206,28 @@ func (q *Queries) InsertAudit(ctx context.Context, arg InsertAuditParams) error 
 		arg.Action,
 		arg.Target,
 		arg.Detail,
+	)
+	return err
+}
+
+const insertRefreshToken = `-- name: InsertRefreshToken :exec
+INSERT INTO refresh_tokens (tenant_id, user_id, token_hash, expires_at)
+VALUES ($1, $2, $3, $4)
+`
+
+type InsertRefreshTokenParams struct {
+	TenantID  uuid.UUID
+	UserID    uuid.UUID
+	TokenHash string
+	ExpiresAt time.Time
+}
+
+func (q *Queries) InsertRefreshToken(ctx context.Context, arg InsertRefreshTokenParams) error {
+	_, err := q.db.Exec(ctx, insertRefreshToken,
+		arg.TenantID,
+		arg.UserID,
+		arg.TokenHash,
+		arg.ExpiresAt,
 	)
 	return err
 }
@@ -303,6 +341,26 @@ func (q *Queries) LookupAPIKey(ctx context.Context, prefix string) (ApiKey, erro
 	return i, err
 }
 
+const lookupRefreshToken = `-- name: LookupRefreshToken :one
+SELECT id, tenant_id, user_id, token_hash, expires_at, revoked_at, created_at FROM auth_lookup_refresh_token($1::text)
+`
+
+// Runs before the tenant is known, through the SECURITY DEFINER function.
+func (q *Queries) LookupRefreshToken(ctx context.Context, tokenHash string) (RefreshToken, error) {
+	row := q.db.QueryRow(ctx, lookupRefreshToken, tokenHash)
+	var i RefreshToken
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.UserID,
+		&i.TokenHash,
+		&i.ExpiresAt,
+		&i.RevokedAt,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const revokeAPIKey = `-- name: RevokeAPIKey :execrows
 UPDATE api_keys SET revoked_at = now()
 WHERE tenant_id = $1 AND id = $2 AND revoked_at IS NULL
@@ -315,6 +373,43 @@ type RevokeAPIKeyParams struct {
 
 func (q *Queries) RevokeAPIKey(ctx context.Context, arg RevokeAPIKeyParams) (int64, error) {
 	result, err := q.db.Exec(ctx, revokeAPIKey, arg.TenantID, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const revokeRefreshToken = `-- name: RevokeRefreshToken :execrows
+UPDATE refresh_tokens SET revoked_at = now()
+WHERE tenant_id = $1 AND id = $2 AND revoked_at IS NULL
+`
+
+type RevokeRefreshTokenParams struct {
+	TenantID uuid.UUID
+	ID       uuid.UUID
+}
+
+func (q *Queries) RevokeRefreshToken(ctx context.Context, arg RevokeRefreshTokenParams) (int64, error) {
+	result, err := q.db.Exec(ctx, revokeRefreshToken, arg.TenantID, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const revokeUserRefreshTokens = `-- name: RevokeUserRefreshTokens :execrows
+UPDATE refresh_tokens SET revoked_at = now()
+WHERE tenant_id = $1 AND user_id = $2 AND revoked_at IS NULL
+`
+
+type RevokeUserRefreshTokensParams struct {
+	TenantID uuid.UUID
+	UserID   uuid.UUID
+}
+
+// Reuse of a rotated token means it leaked: end every session of that user.
+func (q *Queries) RevokeUserRefreshTokens(ctx context.Context, arg RevokeUserRefreshTokensParams) (int64, error) {
+	result, err := q.db.Exec(ctx, revokeUserRefreshTokens, arg.TenantID, arg.UserID)
 	if err != nil {
 		return 0, err
 	}

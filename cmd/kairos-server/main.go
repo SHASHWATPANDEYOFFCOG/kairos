@@ -82,7 +82,7 @@ func run(log *slog.Logger, nodeID string) error {
 	rate, _ := strconv.ParseFloat(os.Getenv("ENQUEUE_RATE_PER_KEY"), 64)
 
 	handler := rpc.NewHandler(rpc.Config{Pool: apiPool, Signer: signer, HashParams: auth.DefaultParams, Log: log,
-		Sched: sched, EnqueueRatePerKey: rate, Extra: extraServices(ctx, apiPool, schedPool, log)})
+		Sched: sched, EnqueueRatePerKey: rate, SecureCookies: os.Getenv("INSECURE_COOKIES") != "true", Extra: extraServices(ctx, apiPool, schedPool, log)})
 	if os.Getenv("CHAOS_MODE") == "true" {
 		// Chaos-only fault injection: simulate a stop-the-world pause in this
 		// process (the scheduler stops acting; leases lapse; on waking, fenced

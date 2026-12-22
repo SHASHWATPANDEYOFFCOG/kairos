@@ -27,10 +27,11 @@ const MinPasswordLen = 12
 
 // AuthServer implements kairos.v1.AuthService.
 type AuthServer struct {
-	pool   *pgxpool.Pool
-	signer *auth.Signer
-	params auth.Params
-	log    *slog.Logger
+	pool          *pgxpool.Pool
+	signer        *auth.Signer
+	params        auth.Params
+	log           *slog.Logger
+	secureCookies bool
 }
 
 func (s *AuthServer) Signup(ctx context.Context, req *v1.SignupRequest) (*v1.SignupResponse, error) {
@@ -62,7 +63,10 @@ func (s *AuthServer) Signup(ctx context.Context, req *v1.SignupRequest) (*v1.Sig
 		if e := qs.CreateMembership(ctx, q.CreateMembershipParams{TenantID: tenantID, UserID: user.ID, Role: auth.RoleAdmin.String()}); e != nil {
 			return e
 		}
-		return audit(ctx, qs, tenancy.Principal{TenantID: tenantID, Actor: "user:" + user.ID.String()}, "tenant.signup", email, nil)
+		if e := audit(ctx, qs, tenancy.Principal{TenantID: tenantID, Actor: "user:" + user.ID.String()}, "tenant.signup", email, nil); e != nil {
+			return e
+		}
+		return s.issueRefresh(ctx, qs, tenantID, user.ID, time.Now())
 	})
 	if err != nil {
 		return nil, dbErr(ctx, s.log, err, "account "+email)
@@ -107,9 +111,16 @@ func (s *AuthServer) Login(ctx context.Context, req *v1.LoginRequest) (*v1.Login
 	if err != nil {
 		return nil, dbErr(ctx, s.log, err, "membership role")
 	}
-	tok, exp, err := s.signer.Issue(user.ID.String(), ms[0].TenantID.String(), role, time.Now())
+	now := time.Now()
+	tok, exp, err := s.signer.Issue(user.ID.String(), ms[0].TenantID.String(), role, now)
 	if err != nil {
 		return nil, dbErr(ctx, s.log, err, "token")
+	}
+	tenantID := ms[0].TenantID
+	if err := tenancy.Tx(ctx, s.pool, tenancy.Scope{Tenant: &tenantID}, func(qs *q.Queries) error {
+		return s.issueRefresh(ctx, qs, tenantID, user.ID, now)
+	}); err != nil {
+		return nil, dbErr(ctx, s.log, err, "session")
 	}
 	return &v1.LoginResponse{AccessToken: tok, ExpiresAt: timestamppb.New(exp)}, nil
 }
@@ -206,15 +217,6 @@ func (s *AuthServer) RevokeApiKey(ctx context.Context, req *v1.RevokeApiKeyReque
 		return nil, newErr(ctx, connect.CodeNotFound, "api key not found or already revoked")
 	}
 	return &v1.RevokeApiKeyResponse{}, nil
-}
-
-// Refresh-token rotation and signing-secret rotation are not built yet; they
-// say so explicitly rather than pretending.
-func (s *AuthServer) Refresh(ctx context.Context, _ *v1.RefreshRequest) (*v1.RefreshResponse, error) {
-	return nil, newErr(ctx, connect.CodeUnimplemented, "refresh tokens are not implemented yet")
-}
-func (s *AuthServer) Logout(ctx context.Context, _ *v1.LogoutRequest) (*v1.LogoutResponse, error) {
-	return nil, newErr(ctx, connect.CodeUnimplemented, "logout is not implemented yet (access tokens expire in 15 minutes)")
 }
 
 // RotateSigningSecret creates a new 32-byte callback signing secret. Every

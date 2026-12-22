@@ -25,6 +25,9 @@ type Config struct {
 	Log               *slog.Logger
 	Sched             *scheduler.Scheduler // nil disables WorkerService dispatch
 	EnqueueRatePerKey float64              // 0 = unlimited
+	// SecureCookies marks the refresh cookie Secure (HTTPS only). Disable
+	// only for plain-HTTP local development.
+	SecureCookies bool
 	// Extra lets later layers (AI services) register on the same server.
 	Extra func(server *connect.Server)
 }
@@ -34,7 +37,7 @@ type Config struct {
 // gRPC and gRPC-Web.
 func NewHandler(c Config) http.Handler {
 	server := connect.NewServer(requestIDInterceptor, recoveryInterceptor(c.Log), authInterceptor(c.Pool, c.Signer, c.Log))
-	kairosv1connect.RegisterAuthServiceHandler(server, &AuthServer{pool: c.Pool, signer: c.Signer, params: c.HashParams, log: c.Log})
+	kairosv1connect.RegisterAuthServiceHandler(server, &AuthServer{pool: c.Pool, signer: c.Signer, params: c.HashParams, log: c.Log, secureCookies: c.SecureCookies})
 	kairosv1connect.RegisterQueueServiceHandler(server, &QueueServer{pool: c.Pool, log: c.Log})
 	kairosv1connect.RegisterJobServiceHandler(server, &JobServer{pool: c.Pool, log: c.Log,
 		rateLimits: map[string]*fairsched.TokenBucket{}, ratePerKey: c.EnqueueRatePerKey})

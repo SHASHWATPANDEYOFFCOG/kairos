@@ -50,3 +50,23 @@ INSERT INTO signing_secrets (tenant_id, secret) VALUES (@tenant_id, @secret);
 SELECT secret FROM signing_secrets
 WHERE tenant_id = @tenant_id AND (expires_at IS NULL OR expires_at > now())
 ORDER BY created_at DESC LIMIT 1;
+
+-- name: InsertRefreshToken :exec
+INSERT INTO refresh_tokens (tenant_id, user_id, token_hash, expires_at)
+VALUES (@tenant_id, @user_id, @token_hash, @expires_at);
+
+-- name: LookupRefreshToken :one
+-- Runs before the tenant is known, through the SECURITY DEFINER function.
+SELECT * FROM auth_lookup_refresh_token(@token_hash::text);
+
+-- name: RevokeRefreshToken :execrows
+UPDATE refresh_tokens SET revoked_at = now()
+WHERE tenant_id = @tenant_id AND id = @id AND revoked_at IS NULL;
+
+-- name: RevokeUserRefreshTokens :execrows
+-- Reuse of a rotated token means it leaked: end every session of that user.
+UPDATE refresh_tokens SET revoked_at = now()
+WHERE tenant_id = @tenant_id AND user_id = @user_id AND revoked_at IS NULL;
+
+-- name: GetMembershipRole :one
+SELECT role FROM memberships WHERE tenant_id = @tenant_id AND user_id = @user_id;
