@@ -1,5 +1,5 @@
 // Package redact removes secrets and personal data before any text leaves for
-// an external LLM provider (SPEC §7.9 step 3), and filters job payloads down
+// an external LLM provider (architecture §7.9 step 3), and filters job payloads down
 // to the tenant's allow-listed fields.
 package redact
 
@@ -30,29 +30,52 @@ var rules = []rule{
 // or dashes. Only Luhn-valid candidates are redacted, to spare order IDs.
 var cardCandidate = regexp.MustCompile(`\b\d(?:[ -]?\d){12,18}\b`)
 
+// jsonEscape matches the escapes JSON encoders emit inside strings. Tool
+// results and prompts embed JSON, where "<a@b.com>" arrives as
+// "\u003ca@b.com\u003e"; without masking, the email rule would swallow the
+// "u003c" and leave a bare backslash, corrupting the JSON it was protecting.
+var jsonEscape = regexp.MustCompile(`\\(?:u[0-9a-fA-F]{4}|[nrtbf"\\/])`)
+
+// mask blanks every JSON escape to spaces of the same length, so patterns see
+// word boundaries where the escapes are while match offsets still line up
+// with the original text.
+func mask(s string) string {
+	return jsonEscape.ReplaceAllStringFunc(s, func(m string) string { return strings.Repeat(" ", len(m)) })
+}
+
 // Text redacts s and returns the result plus the number of redactions.
 func Text(s string) (string, int) {
 	n := 0
 	for _, r := range rules {
-		s = r.re.ReplaceAllStringFunc(s, func(m string) string {
-			n++
+		locs := r.re.FindAllStringSubmatchIndex(mask(s), -1)
+		if len(locs) == 0 {
+			continue
+		}
+		var b strings.Builder
+		last := 0
+		for _, loc := range locs {
+			b.WriteString(s[last:loc[0]])
 			switch r.name {
 			case "secret_kv":
-				sub := r.re.FindStringSubmatch(m)
-				return sub[1] + sub[2] + "[REDACTED]"
+				b.WriteString(s[loc[2]:loc[3]] + s[loc[4]:loc[5]] + "[REDACTED]")
 			case "url_userinfo":
-				sub := r.re.FindStringSubmatch(m)
-				return sub[1] + ":[REDACTED]@"
+				b.WriteString(s[loc[2]:loc[3]] + ":[REDACTED]@")
+			default:
+				b.WriteString("[REDACTED:" + r.name + "]")
 			}
-			return "[REDACTED:" + r.name + "]"
-		})
+			last = loc[1]
+			n++
+		}
+		b.WriteString(s[last:])
+		s = b.String()
 	}
 	// Card candidates inside UUIDs (whose groups can be all digits) are ids,
 	// not card numbers: redacting them would break citations.
-	ids := uuidPattern.FindAllStringIndex(s, -1)
+	masked := mask(s)
+	ids := uuidPattern.FindAllStringIndex(masked, -1)
 	var b strings.Builder
 	last := 0
-	for _, loc := range cardCandidate.FindAllStringIndex(s, -1) {
+	for _, loc := range cardCandidate.FindAllStringIndex(masked, -1) {
 		digits := strings.NewReplacer(" ", "", "-", "").Replace(s[loc[0]:loc[1]])
 		if !luhn(digits) || overlaps(loc, ids) {
 			continue

@@ -18,6 +18,9 @@ func TestNormalizeTable(t *testing.T) {
 		{"at 2026-03-08T07:00:00Z timeout\nstack line 1\nstack line 2", "at <ts> timeout"},
 		{"   lots    of\t space  ", "lots of space"},
 		{"checksum deadbeefcafebabe mismatch", "checksum <hex> mismatch"},
+		{"smtp: 550 5.1.1 <closed232@example.org>: recipient address rejected", "smtp: <n> <n>.<n> <<email>>: recipient address rejected"},
+		{"customer cus_0232 has no default payment method", "customer <id> has no default payment method"},
+		{"payments: card_declined: insufficient_funds", "payments: card_declined: insufficient_funds"},
 	}
 	for _, c := range cases {
 		if got := Normalize(c.in); got != c.want {
@@ -35,7 +38,7 @@ func TestOfDistinguishesKind(t *testing.T) {
 	}
 }
 
-// Property (SPEC §13): the fingerprint is stable when IDs, numbers, IPs and
+// Property (architecture §13): the fingerprint is stable when IDs, numbers, IPs and
 // quoted values in the error change.
 func TestStableUnderSubstitution(t *testing.T) {
 	templates := []string{

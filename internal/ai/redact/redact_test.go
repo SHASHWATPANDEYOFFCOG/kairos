@@ -1,6 +1,7 @@
 package redact
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 
@@ -58,7 +59,7 @@ func TestPayloadAllowList(t *testing.T) {
 	}
 }
 
-// Property (SPEC §13): every seeded secret is removed, wherever it lands in
+// Property (architecture §13): every seeded secret is removed, wherever it lands in
 // surrounding noise.
 func TestSeededSecretsRemoved(t *testing.T) {
 	gens := []func(*rapid.T) string{
@@ -121,5 +122,29 @@ func TestUUIDsSurvive(t *testing.T) {
 	out, n := Text(in)
 	if n != 1 || out != "see job 41111111-1111-1111-1111-111111111111 and card [REDACTED:card]" {
 		t.Fatalf("got %q (%d)", out, n)
+	}
+}
+
+// JSON encoders escape '<' as \u003c. Redaction must not eat the escape, or
+// the tool result it protects stops being valid JSON (and loses data).
+func TestJSONEscapesSurvive(t *testing.T) {
+	in, _ := json.Marshal(map[string]any{
+		"error": "smtp: 550 5.1.1 <closed044@example.org>: rejected",
+		"log":   "line one\ntoken=abcdef123456 used",
+		"inner": `{"api_key": "sk_live_secret_value"}`,
+	})
+	out, n := Text(string(in))
+	var v map[string]string
+	if err := json.Unmarshal([]byte(out), &v); err != nil {
+		t.Fatalf("redacted JSON no longer parses: %v\n%s", err, out)
+	}
+	if n != 3 {
+		t.Errorf("redactions = %d, want 3: %s", n, out)
+	}
+	if v["error"] != "smtp: 550 5.1.1 <[REDACTED:email]>: rejected" {
+		t.Errorf("error = %q", v["error"])
+	}
+	if strings.Contains(out, "abcdef123456") || strings.Contains(out, "sk_live_secret_value") {
+		t.Errorf("secret survived: %s", out)
 	}
 }

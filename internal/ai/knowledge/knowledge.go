@@ -1,5 +1,5 @@
 // Package knowledge ingests Markdown into the RAG store and runs hybrid
-// (vector + full-text, fused with RRF) retrieval over it (SPEC §7.3, §7.4).
+// (vector + full-text, fused with RRF) retrieval over it (architecture §7.3, §7.4).
 //
 // Callers own the transaction: tenant documents are written as kairos_api
 // under RLS, the global corpus as kairos_scheduler at startup.
@@ -11,6 +11,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -112,4 +113,46 @@ func Search(ctx context.Context, qs *q.Queries, emb llm.Embedder, query string, 
 	}
 	return qs.HybridSearch(ctx, q.HybridSearchParams{MaxRows: int32(limit), Embedding: pgvector.NewVector(vecs[0]),
 		Sources: sources, Query: query})
+}
+
+// Related is Search for "what might explain this?" panels: it returns at most
+// one chunk per document and drops hits that are only near in vector space
+// when the embedder is the lexical hash embedder (whose nearest neighbours
+// are noise once no words are shared).
+func Related(ctx context.Context, qs *q.Queries, emb llm.Embedder, query string, sources []string, limit int) ([]Hit, error) {
+	hits, err := Search(ctx, qs, emb, query, sources, limit*4)
+	if err != nil {
+		return nil, err
+	}
+	lexical := strings.HasPrefix(emb.Model(), "kairos-hash")
+	want := map[string]bool{}
+	for _, t := range llm.Tokens(query) {
+		want[t] = true
+	}
+	seen := map[uuid.UUID]bool{}
+	var out []Hit
+	for _, h := range hits {
+		if seen[h.DocumentID] {
+			continue
+		}
+		if h.TextRank == 0 && lexical && overlap(want, h.Title+" "+h.Content) < 2 {
+			continue
+		}
+		seen[h.DocumentID] = true
+		out = append(out, h)
+		if len(out) == limit {
+			break
+		}
+	}
+	return out, nil
+}
+
+func overlap(want map[string]bool, text string) int {
+	got := map[string]bool{}
+	for _, t := range llm.Tokens(text) {
+		if want[t] {
+			got[t] = true
+		}
+	}
+	return len(got)
 }

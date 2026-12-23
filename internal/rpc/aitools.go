@@ -6,6 +6,7 @@ import (
 	"errors"
 	"sort"
 	"strings"
+	"unicode/utf8"
 
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
@@ -85,7 +86,8 @@ func (s *AiServer) copilotRunners(p tenancy.Principal) map[string]copilot.Runner
 				out.Total++
 				g, ok := groups[j.GetFingerprint()]
 				if !ok {
-					g = &copilot.DeadGroup{Fingerprint: j.GetFingerprint(), Signature: j.GetErrorSignature(), Kind: j.GetKind(),
+					g = &copilot.DeadGroup{Fingerprint: j.GetFingerprint(), Signature: j.GetErrorSignature(),
+						SampleError: firstLine(j.GetLastError(), 300), Kind: j.GetKind(),
 						Queue: j.GetQueue(), SampleJobID: j.GetId()}
 					groups[j.GetFingerprint()] = g
 				}
@@ -170,7 +172,7 @@ func (s *AiServer) copilotRunners(p tenancy.Principal) map[string]copilot.Runner
 			}
 			out := []copilot.KnowledgeHit{}
 			err := s.tx(ctx, p.TenantID, func(qs *q.Queries) error {
-				hits, err := knowledge.Search(ctx, qs, s.ai.Embedder, query, nil, 5)
+				hits, err := knowledge.Related(ctx, qs, s.ai.Embedder, query, nil, 5)
 				for _, h := range hits {
 					id := h.DocumentID.String()
 					seen.Add("doc", id)
@@ -206,4 +208,14 @@ func (s *AiServer) copilotRunners(p tenancy.Principal) map[string]copilot.Runner
 	}
 }
 
-
+// firstLine returns the first line of s, cut to at most n bytes on a rune boundary.
+func firstLine(s string, n int) string {
+	s, _, _ = strings.Cut(strings.TrimSpace(s), "\n")
+	if len(s) <= n {
+		return s
+	}
+	for n > 0 && !utf8.RuneStart(s[n]) {
+		n--
+	}
+	return s[:n] + "…"
+}

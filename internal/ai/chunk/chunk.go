@@ -1,4 +1,4 @@
-// Package chunk splits markdown into retrieval chunks (SPEC §7.2): by heading,
+// Package chunk splits markdown into retrieval chunks (architecture §7.2): by heading,
 // at most MaxTokens per chunk with Overlap tokens carried between neighbours,
 // keeping the heading path ("Postgres deadlocks > Retry policy").
 //

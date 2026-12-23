@@ -1,4 +1,4 @@
-// Package copilot is the read-only operations assistant (SPEC §7.7). It runs
+// Package copilot is the read-only operations assistant (architecture §7.7). It runs
 // a bounded tool loop: the model may call read-only tools (which run with the
 // asking user's permissions), and may propose actions as cards that a human
 // confirms through the normal RPCs. It can never change scheduler state.

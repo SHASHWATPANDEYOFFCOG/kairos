@@ -1,4 +1,4 @@
-// Package triage explains dead jobs (SPEC §7.6). When a job dies, the dead
+// Package triage explains dead jobs (architecture §7.6). When a job dies, the dead
 // hook enqueues an _ai.triage job in the same transaction (so a triage can't
 // be lost or invented for a job that rolled back). The handler groups the
 // failure by fingerprint, retrieves evidence (similar failures, incident
@@ -280,7 +280,7 @@ func gather(ctx context.Context, d Deps, tenant uuid.UUID, job q.Job, queue q.Qu
 		if attempts, err = qs.ListAttempts(ctx, q.ListAttemptsParams{TenantID: tenant, JobID: job.ID}); err != nil {
 			return err
 		}
-		hits, err = knowledge.Search(ctx, qs, d.Embedder, job.Kind+" "+sig, []string{"runbook", "adr", "doc", "incident_note"}, 5)
+		hits, err = knowledge.Related(ctx, qs, d.Embedder, job.Kind+" "+sig, []string{"runbook", "adr", "doc", "incident_note"}, 5)
 		return err
 	})
 	if err != nil {
@@ -358,4 +358,3 @@ func deref(s *string) string {
 	}
 	return *s
 }
-

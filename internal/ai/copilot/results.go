@@ -25,6 +25,7 @@ type TriageInfo struct {
 type DeadGroup struct {
 	Fingerprint string `json:"fingerprint"`
 	Signature   string `json:"signature"`
+	SampleError string `json:"sample_error"`
 	Kind        string `json:"kind"`
 	Queue       string `json:"queue"`
 	Count       int    `json:"count"`

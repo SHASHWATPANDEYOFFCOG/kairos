@@ -135,7 +135,7 @@ const getAiSettings = `-- name: GetAiSettings :one
 SELECT tenant_id, enabled, external_provider_allowed, monthly_token_budget, send_payload_fields, updated_at FROM tenant_ai_settings WHERE tenant_id = $1
 `
 
-// AI layer queries (SPEC §7). Tenant-scoped ones run as kairos_api under RLS
+// AI layer queries (architecture §7). Tenant-scoped ones run as kairos_api under RLS
 // and also filter by tenant_id explicitly.
 func (q *Queries) GetAiSettings(ctx context.Context, tenantID uuid.UUID) (TenantAiSetting, error) {
 	row := q.db.QueryRow(ctx, getAiSettings, tenantID)
@@ -292,11 +292,11 @@ WITH vec AS (
   WHERE c.embedding IS NOT NULL AND (cardinality($3::text[]) = 0 OR d.source_type::text = ANY($3::text[]))
   ORDER BY c.embedding <=> $2::vector LIMIT 50),
 fts AS (
-  SELECT c.id, row_number() OVER (ORDER BY ts_rank_cd(c.tsv, tq) DESC) AS r
+  SELECT c.id, row_number() OVER (ORDER BY ts_rank_cd(c.tsv, w.tq) DESC) AS r
   FROM rag_chunks c JOIN rag_documents d ON d.id = c.document_id,
-       websearch_to_tsquery('english', $4::text) tq
-  WHERE c.tsv @@ tq AND (cardinality($3::text[]) = 0 OR d.source_type::text = ANY($3::text[]))
-  ORDER BY ts_rank_cd(c.tsv, tq) DESC LIMIT 50),
+       (SELECT CAST(nullif(replace(CAST(websearch_to_tsquery('english', $4::text) AS text), ' & ', ' | '), '') AS tsquery) AS tq) w
+  WHERE c.tsv @@ w.tq AND (cardinality($3::text[]) = 0 OR d.source_type::text = ANY($3::text[]))
+  ORDER BY ts_rank_cd(c.tsv, w.tq) DESC LIMIT 50),
 fused AS (
   SELECT u.id,
     coalesce(max(u.r) FILTER (WHERE u.m = 'v'), 0)::int AS vector_rank,
@@ -331,7 +331,9 @@ type HybridSearchRow struct {
 }
 
 // Reciprocal Rank Fusion (k = 60) of the vector top 50 and the full-text top
-// 50. RLS limits both to global documents plus the caller's tenant.
+// 50. RLS limits both to global documents plus the caller's tenant. Full-text
+// terms are ORed (websearch_to_tsquery ANDs them, so a natural question would
+// match almost nothing); ts_rank_cd still ranks chunks with more terms first.
 func (q *Queries) HybridSearch(ctx context.Context, arg HybridSearchParams) ([]HybridSearchRow, error) {
 	rows, err := q.db.Query(ctx, hybridSearch,
 		arg.MaxRows,
@@ -862,7 +864,7 @@ type ReusableTriageParams struct {
 }
 
 // A triage for the same fingerprint from the last 24 h with net-positive
-// feedback is reused instead of calling the model again (SPEC §7.6).
+// feedback is reused instead of calling the model again (architecture §7.6).
 func (q *Queries) ReusableTriage(ctx context.Context, arg ReusableTriageParams) (JobTriage, error) {
 	row := q.db.QueryRow(ctx, reusableTriage, arg.TenantID, arg.FingerprintID)
 	var i JobTriage

@@ -28,7 +28,7 @@ func TestValidateTable(t *testing.T) {
 	}
 }
 
-// Property (PROMPT Phase 9): generate answers mixing valid and invalid IDs and
+// Property: generate answers mixing valid and invalid IDs and
 // assert that exactly the valid ones survive.
 func TestExactlyValidSurvive(t *testing.T) {
 	types := []string{"job", "run", "doc", "note", "pevent", "user", "admin"}

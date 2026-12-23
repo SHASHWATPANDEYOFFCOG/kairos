@@ -109,7 +109,7 @@ func plan(q string) llm.Response {
 	if has(text, "node", "partition", "cluster", "leader", "failover", "scheduler", "lease") {
 		add(ToolClusterStatus, map[string]string{})
 	}
-	if len(calls) == lookups || has(text, "how ", "why", "what is", "what's", "runbook", "explain", "should", "fix", "mean") {
+	if len(calls) == lookups || has(text, "how ", "why", "runbook", "explain", "should", "fix", "mean") {
 		add(ToolSearchKnowledge, map[string]string{"query": strings.TrimSpace(uuidRe.ReplaceAllString(text, ""))})
 	}
 	return llm.Response{Content: calls}
@@ -176,7 +176,11 @@ func answer(q string, results []llm.Block) llm.Response {
 				if i == 4 {
 					break
 				}
-				lines = append(lines, fmt.Sprintf("- %d × %s on %s: %s (for example [[job:%s]])", g.Count, g.Kind, g.Queue, clip(g.Signature, 160), g.SampleJobID))
+				msg := g.SampleError
+				if msg == "" {
+					msg = g.Signature
+				}
+				lines = append(lines, fmt.Sprintf("- %d × %s on %s: %q (for example [[job:%s]])", g.Count, g.Kind, g.Queue, clip(msg, 160), g.SampleJobID))
 			}
 			parts = append(parts, strings.Join(lines, "\n"))
 			if has(q, "replay", "retry", "rerun") && len(d.Groups) > 0 {
@@ -246,10 +250,7 @@ func answer(q string, results []llm.Block) llm.Response {
 				if i == 2 {
 					break
 				}
-				where := h.Title
-				if h.Section != "" && h.Section != h.Title {
-					where += " › " + h.Section
-				}
+				where := sectionPath(h.Title, h.Section)
 				parts = append(parts, fmt.Sprintf("From %s [[doc:%s]]: %s", where, h.DocID, clip(lead(h.Snippet), 320)))
 			}
 		case ToolGetWorkflowRun:
@@ -281,15 +282,39 @@ func answer(q string, results []llm.Block) llm.Response {
 	return llm.Response{Content: content, StopReason: "end_turn"}
 }
 
-// lead returns the first sentence or line of a snippet, skipping headings.
+// sectionPath joins a document title and a chunk's heading path without
+// repeating the title ("Poison jobs › Prevention", not "Poison jobs › Poison
+// jobs > Prevention").
+func sectionPath(title, section string) string {
+	parts := []string{title}
+	for _, p := range strings.Split(section, ">") {
+		p = strings.TrimSpace(p)
+		if p != "" && !strings.EqualFold(p, parts[len(parts)-1]) && !strings.EqualFold(p, title) {
+			parts = append(parts, p)
+		}
+	}
+	return strings.Join(parts, " › ")
+}
+
+var listMarkRe = regexp.MustCompile(`^(?:[#>*-]+|\d+[.)])\s*`)
+
+// lead returns the first real sentence of a snippet: headings, list markers
+// and fragments too short to stand alone are skipped.
 func lead(s string) string {
 	for line := range strings.Lines(s) {
-		l := strings.TrimSpace(strings.TrimLeft(strings.TrimSpace(line), "#-*> "))
+		l := strings.TrimSpace(line)
+		for {
+			t := listMarkRe.ReplaceAllString(l, "")
+			if t == l {
+				break
+			}
+			l = strings.TrimSpace(t)
+		}
 		if len(l) < 25 {
 			continue
 		}
-		if i := strings.Index(l, ". "); i > 0 {
-			return l[:i+1]
+		if i := strings.Index(l[20:], ". "); i >= 0 {
+			return l[:20+i+1]
 		}
 		return l
 	}

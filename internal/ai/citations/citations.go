@@ -1,4 +1,4 @@
-// Package citations enforces "grounded or silent" (SPEC §7.1, §7.7): the model
+// Package citations enforces "grounded or silent" (architecture §7.1, §7.7): the model
 // may cite only objects that a tool actually returned during this answer.
 package citations
 

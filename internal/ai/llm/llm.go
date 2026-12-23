@@ -1,4 +1,4 @@
-// Package llm is the LLM gateway (SPEC §7.9). Features talk to a Gateway,
+// Package llm is the LLM gateway (architecture §7.9). Features talk to a Gateway,
 // never to a provider directly. The gateway applies, in order: the tenant
 // gate, the monthly token budget, redaction, the response cache, the circuit
 // breaker and timeout, then records an llm_usage row (metadata only, never

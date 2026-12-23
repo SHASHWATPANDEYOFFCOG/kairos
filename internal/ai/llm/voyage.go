@@ -28,7 +28,7 @@ func (v Voyage) Embed(ctx context.Context, texts []string, query bool) ([][]floa
 		kind = "query"
 	}
 	out := make([][]float32, 0, len(texts))
-	for start := 0; start < len(texts); start += 64 { // batches of 64 (SPEC §7.3)
+	for start := 0; start < len(texts); start += 64 { // batches of 64 (architecture §7.3)
 		batch := texts[start:min(start+64, len(texts))]
 		body, _ := json.Marshal(map[string]any{"input": batch, "model": v.Name, "input_type": kind, "output_dimension": 1024})
 		req, err := http.NewRequestWithContext(ctx, http.MethodPost, "https://api.voyageai.com/v1/embeddings", bytes.NewReader(body))

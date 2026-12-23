@@ -1,4 +1,4 @@
--- AI layer queries (SPEC §7). Tenant-scoped ones run as kairos_api under RLS
+-- AI layer queries (architecture §7). Tenant-scoped ones run as kairos_api under RLS
 -- and also filter by tenant_id explicitly.
 
 -- name: GetAiSettings :one
@@ -83,18 +83,20 @@ SELECT set_config('hnsw.ef_search', '80', true), set_config('hnsw.iterative_scan
 
 -- name: HybridSearch :many
 -- Reciprocal Rank Fusion (k = 60) of the vector top 50 and the full-text top
--- 50. RLS limits both to global documents plus the caller's tenant.
+-- 50. RLS limits both to global documents plus the caller's tenant. Full-text
+-- terms are ORed (websearch_to_tsquery ANDs them, so a natural question would
+-- match almost nothing); ts_rank_cd still ranks chunks with more terms first.
 WITH vec AS (
   SELECT c.id, row_number() OVER (ORDER BY c.embedding <=> @embedding::vector) AS r
   FROM rag_chunks c JOIN rag_documents d ON d.id = c.document_id
   WHERE c.embedding IS NOT NULL AND (cardinality(@sources::text[]) = 0 OR d.source_type::text = ANY(@sources::text[]))
   ORDER BY c.embedding <=> @embedding::vector LIMIT 50),
 fts AS (
-  SELECT c.id, row_number() OVER (ORDER BY ts_rank_cd(c.tsv, tq) DESC) AS r
+  SELECT c.id, row_number() OVER (ORDER BY ts_rank_cd(c.tsv, w.tq) DESC) AS r
   FROM rag_chunks c JOIN rag_documents d ON d.id = c.document_id,
-       websearch_to_tsquery('english', @query::text) tq
-  WHERE c.tsv @@ tq AND (cardinality(@sources::text[]) = 0 OR d.source_type::text = ANY(@sources::text[]))
-  ORDER BY ts_rank_cd(c.tsv, tq) DESC LIMIT 50),
+       (SELECT CAST(nullif(replace(CAST(websearch_to_tsquery('english', @query::text) AS text), ' & ', ' | '), '') AS tsquery) AS tq) w
+  WHERE c.tsv @@ w.tq AND (cardinality(@sources::text[]) = 0 OR d.source_type::text = ANY(@sources::text[]))
+  ORDER BY ts_rank_cd(c.tsv, w.tq) DESC LIMIT 50),
 fused AS (
   SELECT u.id,
     coalesce(max(u.r) FILTER (WHERE u.m = 'v'), 0)::int AS vector_rank,
@@ -150,7 +152,7 @@ SELECT * FROM job_triage WHERE tenant_id = @tenant_id AND job_id = @job_id;
 
 -- name: ReusableTriage :one
 -- A triage for the same fingerprint from the last 24 h with net-positive
--- feedback is reused instead of calling the model again (SPEC §7.6).
+-- feedback is reused instead of calling the model again (architecture §7.6).
 SELECT t.* FROM job_triage t
 WHERE t.tenant_id = @tenant_id AND t.fingerprint_id = @fingerprint_id AND t.created_at > now() - interval '24 hours'
   AND (SELECT coalesce(sum(CASE WHEN f.helpful THEN 1 ELSE -1 END), 0) FROM triage_feedback f WHERE f.job_id = t.job_id) > 0

@@ -1,5 +1,5 @@
 // Package nlcron turns plain-English schedule descriptions into 5-field cron
-// expressions (SPEC §7.8). It is rule-based and deterministic: the result is
+// expressions (architecture §7.8). It is rule-based and deterministic: the result is
 // always re-validated by Kairos's own cron parser, and anything it cannot
 // express exactly is refused with a reason rather than approximated silently.
 package nlcron

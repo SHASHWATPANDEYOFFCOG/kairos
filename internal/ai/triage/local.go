@@ -80,23 +80,28 @@ var cues = []struct {
 	words []string
 	cause string
 }{
+	{[]string{" 550 ", " 553 ", "recipient address rejected", "mailbox unavailable", "no such user", "declined", "insufficient_funds", "404 not found", "422 ", "does not exist"}, "The dependency answered and refused this specific request: the input itself (a recipient, a card, a record id) is no longer valid, so every retry gets the same answer. Correct or drop the input instead of replaying the job as is."},
 	{[]string{"timeout", "timed out", "deadline exceeded"}, "The handler ran past its timeout on every attempt. Either the work is too slow for the configured timeout or a dependency is hanging; check the dependency's latency before raising the timeout."},
-	{[]string{"connection refused", "connection reset", "no such host", "eof", "unavailable", "502", "503", "504"}, "A downstream dependency was unreachable or overloaded for the whole retry window. Replay once it is healthy; retrying sooner will fail the same way."},
+	{[]string{"connection refused", "connection reset", "no such host", "eof", "service unavailable", "temporarily unavailable", "502", "503", "504"}, "A downstream dependency was unreachable or overloaded for the whole retry window. Replay once it is healthy; retrying sooner will fail the same way."},
 	{[]string{"401", "403", "unauthorized", "forbidden", "permission denied", "invalid token"}, "The handler's credentials were rejected. Rotate or fix the credential; replaying without that will fail again."},
 	{[]string{"429", "rate limit", "too many requests"}, "The handler was rate limited by a dependency. Lower the queue's concurrency or add a rate limit, then replay."},
-	{[]string{"invalid", "parse", "unmarshal", "decode", "schema", "missing field", "null", "nil pointer", "panic"}, "The failure is deterministic: every attempt hit the same error on the same input. This looks like a poison message or a handler bug, so retries cannot help; fix the handler or the payload before replaying."},
+	{[]string{"invalid", "parse", "unmarshal", "decode", "schema", "missing field", "no entry for key", "undefined", "null", "nil pointer", "panic"}, "The failure is deterministic: every attempt hit the same error on the same input. This looks like a poison message or a handler bug, so retries cannot help; fix the handler or the payload before replaying."},
 }
 
 func localAnswer(p parsed) Answer {
 	jobRef := p.job.attrs["ref"]
 	kind, queue := p.job.attrs["kind"], p.job.attrs["queue"]
-	attempts := p.job.attrs["attempts"]
+	attempts, maxAttempts := p.job.attrs["attempts"], p.job.attrs["max_attempts"]
 	sig := firstLine(p.errText)
 	if sig == "" {
 		sig = "no error message"
 	}
 	a := Answer{Confidence: "low"}
-	a.Summary = fmt.Sprintf("%s on queue %s exhausted %s attempts; the final error was %q [[%s]].", kind, queue, attempts, sig, jobRef)
+	if maxAttempts == "" || attempts == maxAttempts {
+		a.Summary = fmt.Sprintf("%s on queue %s used all %s attempts; the final error was %q [[%s]].", kind, queue, attempts, sig, jobRef)
+	} else {
+		a.Summary = fmt.Sprintf("%s on queue %s failed permanently on attempt %s of %s with %q [[%s]].", kind, queue, attempts, maxAttempts, sig, jobRef)
+	}
 
 	// Best supporting evidence, strongest first: a matching incident note, a
 	// near-identical past failure, then the best runbook section.
@@ -124,8 +129,7 @@ func localAnswer(p parsed) Answer {
 			break
 		}
 	}
-	if len(p.evidence) > 0 {
-		e := p.evidence[0]
+	if e, ok := relevantEvidence(p.errText, p.evidence); ok {
 		strong := e.attrs["vector_rank"] != "0" && e.attrs["text_rank"] != "0"
 		section := e.attrs["section"]
 		if section == "" {
@@ -149,6 +153,36 @@ func localAnswer(p parsed) Answer {
 	a.SuspectedCause = strings.Join(parts, " ")
 	return a
 }
+
+// relevantEvidence returns the highest-ranked evidence chunk that shares at
+// least two meaningful words with the error, so a runbook is cited only when
+// it is plausibly about this failure.
+func relevantEvidence(errText string, ev []element) (element, bool) {
+	words := map[string]bool{}
+	for _, w := range wordRe.FindAllString(strings.ToLower(errText), -1) {
+		if len(w) >= 4 && !commonWords[w] {
+			words[w] = true
+		}
+	}
+	for _, e := range ev {
+		seen := map[string]bool{}
+		for _, w := range wordRe.FindAllString(strings.ToLower(e.attrs["title"]+" "+e.body), -1) {
+			if words[w] {
+				seen[w] = true
+			}
+		}
+		if len(seen) >= 2 {
+			return e, true
+		}
+	}
+	return element{}, false
+}
+
+var (
+	wordRe      = regexp.MustCompile(`[a-z][a-z_]+`)
+	commonWords = map[string]bool{"error": true, "failed": true, "with": true, "from": true, "that": true, "this": true,
+		"when": true, "address": true, "executing": true, "returned": true, "request": true}
+)
 
 func containsAny(s string, words []string) bool {
 	for _, w := range words {

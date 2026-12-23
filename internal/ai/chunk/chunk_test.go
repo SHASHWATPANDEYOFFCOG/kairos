@@ -49,7 +49,7 @@ func genDoc(t *rapid.T) string {
 	return b.String()
 }
 
-// Properties (SPEC §13): no chunk exceeds the token cap, and every word of the
+// Properties (architecture §13): no chunk exceeds the token cap, and every word of the
 // document body appears in some chunk, in order.
 func TestCapAndCoverage(t *testing.T) {
 	rapid.Check(t, func(t *rapid.T) {

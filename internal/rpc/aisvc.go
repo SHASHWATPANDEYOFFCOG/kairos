@@ -26,7 +26,7 @@ import (
 	"github.com/shashwatpandeyoffcog/kairos/internal/tenancy"
 )
 
-// AIConfig enables the AI layer (SPEC §7).
+// AIConfig enables the AI layer (architecture §7).
 type AIConfig struct {
 	Gateway  *llm.Gateway
 	Embedder llm.Embedder
@@ -372,6 +372,9 @@ func (s *AiServer) GetFailureGroup(ctx context.Context, req *v1.GetFailureGroupR
 			return err
 		}
 		for _, sf := range similar {
+			if sf.Similarity < 0.5 { // same bar triage uses for "seen this before"
+				continue
+			}
 			g, err := s.groupProto(ctx, qs, p.TenantID, fpRow{sf.ID, sf.Kind, sf.Fingerprint, sf.Signature, sf.SampleJobID,
 				sf.Occurrences, sf.FirstSeenAt, sf.LastSeenAt, sf.QueueName})
 			if err != nil {
@@ -395,7 +398,7 @@ func (s *AiServer) GetFailureGroup(ctx context.Context, req *v1.GetFailureGroupR
 		} else if !errors.Is(err, pgx.ErrNoRows) {
 			return err
 		}
-		hits, err := knowledge.Search(ctx, qs, s.ai.Embedder, f.Kind+" "+f.Signature, []string{"runbook", "adr", "doc"}, 3)
+		hits, err := knowledge.Related(ctx, qs, s.ai.Embedder, f.Kind+" "+f.Signature, []string{"runbook", "adr", "doc"}, 3)
 		for _, h := range hits {
 			out.Runbooks = append(out.Runbooks, hitProto(h))
 		}
