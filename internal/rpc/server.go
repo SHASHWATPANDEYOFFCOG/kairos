@@ -28,8 +28,8 @@ type Config struct {
 	// SecureCookies marks the refresh cookie Secure (HTTPS only). Disable
 	// only for plain-HTTP local development.
 	SecureCookies bool
-	// Extra lets later layers (AI services) register on the same server.
-	Extra func(server *connect.Server)
+	// AI enables kairos.v1.AiService and the in-process triage worker.
+	AI *AIConfig
 }
 
 // NewHandler returns the HTTP handler serving every Connect service plus
@@ -38,17 +38,21 @@ type Config struct {
 func NewHandler(c Config) http.Handler {
 	server := connect.NewServer(requestIDInterceptor, recoveryInterceptor(c.Log), authInterceptor(c.Pool, c.Signer, c.Log))
 	kairosv1connect.RegisterAuthServiceHandler(server, &AuthServer{pool: c.Pool, signer: c.Signer, params: c.HashParams, log: c.Log, secureCookies: c.SecureCookies})
-	kairosv1connect.RegisterQueueServiceHandler(server, &QueueServer{pool: c.Pool, log: c.Log})
-	kairosv1connect.RegisterJobServiceHandler(server, &JobServer{pool: c.Pool, log: c.Log,
-		rateLimits: map[string]*fairsched.TokenBucket{}, ratePerKey: c.EnqueueRatePerKey})
-	kairosv1connect.RegisterClusterServiceHandler(server, &ClusterServer{pool: c.Pool, log: c.Log})
+	queues := &QueueServer{pool: c.Pool, log: c.Log}
+	jobsrv := &JobServer{pool: c.Pool, log: c.Log, rateLimits: map[string]*fairsched.TokenBucket{}, ratePerKey: c.EnqueueRatePerKey}
+	cluster := &ClusterServer{pool: c.Pool, log: c.Log}
+	workflows := &WorkflowServer{pool: c.Pool, log: c.Log}
+	kairosv1connect.RegisterQueueServiceHandler(server, queues)
+	kairosv1connect.RegisterJobServiceHandler(server, jobsrv)
+	kairosv1connect.RegisterClusterServiceHandler(server, cluster)
 	kairosv1connect.RegisterCronServiceHandler(server, &CronServer{pool: c.Pool, log: c.Log})
-	kairosv1connect.RegisterWorkflowServiceHandler(server, &WorkflowServer{pool: c.Pool, log: c.Log})
+	kairosv1connect.RegisterWorkflowServiceHandler(server, workflows)
 	if c.Sched != nil {
 		kairosv1connect.RegisterWorkerServiceHandler(server, &WorkerServer{pool: c.Pool, sched: c.Sched, log: c.Log})
 	}
-	if c.Extra != nil {
-		c.Extra(server)
+	if c.AI != nil {
+		kairosv1connect.RegisterAiServiceHandler(server, &AiServer{pool: c.Pool, log: c.Log, ai: c.AI, jobs: jobsrv,
+			queues: queues, cluster: cluster, workflows: workflows})
 	}
 
 	mux := http.NewServeMux()

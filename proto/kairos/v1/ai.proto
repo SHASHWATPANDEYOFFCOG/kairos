@@ -1,0 +1,271 @@
+syntax = "proto3";
+
+package kairos.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// The AI operations layer (SPEC §7). Every RPC here is read-only with respect
+// to scheduler state: the Copilot proposes actions as cards, and a human runs
+// them through the normal RPCs under their own role.
+
+message AiSettings {
+  bool enabled = 1;
+  bool external_provider_allowed = 2; // false = the local provider only
+  int64 monthly_token_budget = 3;
+  repeated string send_payload_fields = 4; // payload fields that may reach a provider
+  string provider = 5; // effective provider for this tenant (read-only)
+  string model = 6; // effective completion model (read-only)
+}
+
+message GetAiSettingsRequest {}
+message GetAiSettingsResponse {
+  AiSettings settings = 1;
+}
+
+message UpdateAiSettingsRequest {
+  bool enabled = 1;
+  bool external_provider_allowed = 2;
+  int64 monthly_token_budget = 3;
+  repeated string send_payload_fields = 4;
+}
+message UpdateAiSettingsResponse {
+  AiSettings settings = 1;
+}
+
+message FeatureUsage {
+  string feature = 1;
+  int64 requests = 2;
+  int64 tokens_in = 3;
+  int64 tokens_out = 4;
+  int64 cost_micros = 5;
+  int64 cache_hits = 6;
+}
+message GetAiUsageRequest {}
+message GetAiUsageResponse {
+  int64 tokens_used = 1; // this calendar month (UTC)
+  int64 monthly_token_budget = 2;
+  google.protobuf.Timestamp resets_at = 3;
+  repeated FeatureUsage features = 4;
+}
+
+// Citation is a reference the model made that Kairos verified against the
+// objects its tools returned in the same answer.
+message Citation {
+  string type = 1; // job | run | doc | note | pevent | failure
+  string id = 2;
+  string label = 3; // human-readable title for the chip
+}
+
+message Triage {
+  string job_id = 1;
+  string fingerprint_id = 2;
+  string summary = 3;
+  string suspected_cause = 4;
+  string confidence = 5; // low | medium | high
+  repeated Citation citations = 6;
+  int32 removed_citations = 7;
+  string reused_from_job_id = 8;
+  string model = 9;
+  google.protobuf.Timestamp created_at = 10;
+  int32 helpful_votes = 11;
+  int32 unhelpful_votes = 12;
+  bool my_vote_helpful = 13;
+  bool voted = 14;
+}
+message GetTriageRequest {
+  string job_id = 1;
+}
+message GetTriageResponse {
+  Triage triage = 1; // unset while triage is pending
+  string status = 2; // ready | pending | failed | unavailable (died before AI was enabled) | disabled | not_dead
+}
+
+message SubmitTriageFeedbackRequest {
+  string job_id = 1;
+  bool helpful = 2;
+  string comment = 3;
+}
+message SubmitTriageFeedbackResponse {}
+
+message FailureGroup {
+  string id = 1;
+  string kind = 2;
+  string queue = 3;
+  string fingerprint = 4;
+  string signature = 5;
+  string sample_job_id = 6;
+  int64 occurrences = 7;
+  google.protobuf.Timestamp first_seen_at = 8;
+  google.protobuf.Timestamp last_seen_at = 9;
+  repeated int64 daily_counts = 10; // dead jobs per day, oldest first, last 14 days
+}
+message ListFailureGroupsRequest {
+  int32 page_size = 1;
+}
+message ListFailureGroupsResponse {
+  repeated FailureGroup groups = 1;
+}
+
+message IncidentNote {
+  string id = 1;
+  string fingerprint_id = 2;
+  string title = 3;
+  string body = 4;
+  string resolution = 5;
+  string author_user_id = 6;
+  google.protobuf.Timestamp created_at = 7;
+}
+message SimilarFailure {
+  FailureGroup group = 1;
+  double similarity = 2; // cosine similarity of signature embeddings
+}
+message GetFailureGroupRequest {
+  string id = 1;
+}
+message GetFailureGroupResponse {
+  FailureGroup group = 1;
+  repeated SimilarFailure similar = 2;
+  repeated IncidentNote notes = 3;
+  repeated SearchHit runbooks = 4;
+  Triage latest_triage = 5;
+}
+
+message CreateIncidentNoteRequest {
+  string fingerprint_id = 1;
+  string title = 2;
+  string body = 3;
+  string resolution = 4;
+}
+message CreateIncidentNoteResponse {
+  IncidentNote note = 1;
+}
+
+message SearchHit {
+  string chunk_id = 1;
+  string document_id = 2;
+  string title = 3;
+  string source_type = 4;
+  string source_ref = 5;
+  string heading_path = 6;
+  string snippet = 7;
+  int32 vector_rank = 8; // 0 = not in the vector top 50
+  int32 text_rank = 9; // 0 = not in the full-text top 50
+  double rrf_score = 10;
+}
+message SearchKnowledgeRequest {
+  string query = 1;
+  repeated string sources = 2; // runbook | adr | doc | incident_note | failure
+  int32 limit = 3; // default 8, max 50
+}
+message SearchKnowledgeResponse {
+  repeated SearchHit hits = 1;
+  string embed_model = 2;
+}
+
+message KnowledgeDocument {
+  string id = 1;
+  string title = 2;
+  string source_type = 3;
+  string source_ref = 4;
+  bool global = 5;
+  int32 chunks = 6;
+  int32 embedded_chunks = 7;
+  google.protobuf.Timestamp updated_at = 8;
+}
+message ListDocumentsRequest {}
+message ListDocumentsResponse {
+  repeated KnowledgeDocument documents = 1;
+}
+message UpsertDocumentRequest {
+  string source_ref = 1; // stable key, e.g. "runbooks/payments-gateway.md"
+  string title = 2;
+  string markdown = 3; // at most 200 KB
+}
+message UpsertDocumentResponse {
+  KnowledgeDocument document = 1;
+  bool unchanged = 2;
+}
+
+message DraftScheduleRequest {
+  string description = 1;
+  string default_timezone = 2;
+}
+message DraftScheduleResponse {
+  string cron_expr = 1;
+  string timezone = 2;
+  string misfire_policy = 3;
+  string explanation = 4;
+  repeated string assumptions = 5;
+  repeated google.protobuf.Timestamp next_fires = 6; // computed by Kairos's parser, not the model
+  repeated string wall_times = 7;
+  repeated string dst_warnings = 8;
+  bool repaired = 9; // the first proposal failed to parse and was repaired once
+}
+
+message ToolCall {
+  string name = 1;
+  string input_json = 2;
+  string summary = 3; // "Looked up job …"
+  int32 duration_ms = 4;
+  bool error = 5;
+}
+message ActionCard {
+  string action = 1; // retry_job | replay_dead_jobs | pause_queue | resume_queue | cancel_job
+  string target = 2;
+  string reason = 3;
+  string procedure = 4; // the exact RPC a click runs, e.g. /kairos.v1.JobService/RetryJob
+  string request_json = 5; // the exact request body
+  string required_role = 6;
+}
+message CopilotMessage {
+  string id = 1;
+  string role = 2; // user | assistant
+  string content = 3; // plain text with [[type:id]] citation markers
+  repeated Citation citations = 4;
+  repeated ToolCall tool_calls = 5;
+  repeated ActionCard actions = 6;
+  int32 removed_citations = 7;
+  google.protobuf.Timestamp created_at = 8;
+}
+message AskCopilotRequest {
+  string session_id = 1; // empty starts a new session
+  string question = 2;
+  string context_job_id = 3; // optional: asked from a job page
+}
+message AskCopilotResponse {
+  string session_id = 1;
+  CopilotMessage answer = 2;
+}
+message CopilotSession {
+  string id = 1;
+  string title = 2;
+  google.protobuf.Timestamp created_at = 3;
+}
+message ListCopilotSessionsRequest {}
+message ListCopilotSessionsResponse {
+  repeated CopilotSession sessions = 1;
+}
+message GetCopilotSessionRequest {
+  string id = 1;
+}
+message GetCopilotSessionResponse {
+  repeated CopilotMessage messages = 1;
+}
+
+service AiService {
+  rpc GetAiSettings(GetAiSettingsRequest) returns (GetAiSettingsResponse);
+  rpc UpdateAiSettings(UpdateAiSettingsRequest) returns (UpdateAiSettingsResponse);
+  rpc GetAiUsage(GetAiUsageRequest) returns (GetAiUsageResponse);
+  rpc GetTriage(GetTriageRequest) returns (GetTriageResponse);
+  rpc SubmitTriageFeedback(SubmitTriageFeedbackRequest) returns (SubmitTriageFeedbackResponse);
+  rpc ListFailureGroups(ListFailureGroupsRequest) returns (ListFailureGroupsResponse);
+  rpc GetFailureGroup(GetFailureGroupRequest) returns (GetFailureGroupResponse);
+  rpc CreateIncidentNote(CreateIncidentNoteRequest) returns (CreateIncidentNoteResponse);
+  rpc SearchKnowledge(SearchKnowledgeRequest) returns (SearchKnowledgeResponse);
+  rpc ListDocuments(ListDocumentsRequest) returns (ListDocumentsResponse);
+  rpc UpsertDocument(UpsertDocumentRequest) returns (UpsertDocumentResponse);
+  rpc DraftSchedule(DraftScheduleRequest) returns (DraftScheduleResponse);
+  rpc AskCopilot(AskCopilotRequest) returns (AskCopilotResponse);
+  rpc ListCopilotSessions(ListCopilotSessionsRequest) returns (ListCopilotSessionsResponse);
+  rpc GetCopilotSession(GetCopilotSessionRequest) returns (GetCopilotSessionResponse);
+}

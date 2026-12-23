@@ -81,8 +81,9 @@ func run(log *slog.Logger, nodeID string) error {
 	}, schedPool, log)
 	rate, _ := strconv.ParseFloat(os.Getenv("ENQUEUE_RATE_PER_KEY"), 64)
 
-	handler := rpc.NewHandler(rpc.Config{Pool: apiPool, Signer: signer, HashParams: auth.DefaultParams, Log: log,
-		Sched: sched, EnqueueRatePerKey: rate, SecureCookies: os.Getenv("INSECURE_COOKIES") != "true", Extra: extraServices(ctx, apiPool, schedPool, log)})
+	cfg := rpc.Config{Pool: apiPool, Signer: signer, HashParams: auth.DefaultParams, Log: log,
+		Sched: sched, EnqueueRatePerKey: rate, SecureCookies: os.Getenv("INSECURE_COOKIES") != "true", AI: buildAI(ctx, apiPool, schedPool, log)}
+	handler := rpc.NewHandler(cfg)
 	if os.Getenv("CHAOS_MODE") == "true" {
 		// Chaos-only fault injection: simulate a stop-the-world pause in this
 		// process (the scheduler stops acting; leases lapse; on waking, fenced
@@ -108,6 +109,8 @@ func run(log *slog.Logger, nodeID string) error {
 	schedCtx, stopSched := context.WithCancel(context.Background())
 	schedDone := make(chan struct{})
 	go func() { _ = sched.Run(schedCtx); close(schedDone) }()
+	aiDone := make(chan struct{})
+	go func() { rpc.RunAIWorker(schedCtx, cfg, schedPool, nodeID); close(aiDone) }()
 
 	errc := make(chan error, 1)
 	go func() { errc <- srv.ListenAndServe() }()
@@ -117,6 +120,7 @@ func run(log *slog.Logger, nodeID string) error {
 	case err := <-errc:
 		stopSched()
 		<-schedDone
+		<-aiDone
 		return err
 	case <-ctx.Done():
 	}
@@ -129,5 +133,6 @@ func run(log *slog.Logger, nodeID string) error {
 	err = srv.Shutdown(shutdownCtx)
 	stopSched()
 	<-schedDone
+	<-aiDone
 	return err
 }

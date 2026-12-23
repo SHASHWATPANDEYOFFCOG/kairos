@@ -74,6 +74,22 @@ var required = map[string]auth.Role{
 	"/kairos.v1.WorkflowService/GetWorkflowRun":    auth.RoleViewer,
 	"/kairos.v1.WorkflowService/ListWorkflows":     auth.RoleViewer,
 	"/kairos.v1.WorkflowService/ListRuns":          auth.RoleViewer,
+
+	"/kairos.v1.AiService/GetAiSettings":        auth.RoleViewer,
+	"/kairos.v1.AiService/UpdateAiSettings":     auth.RoleAdmin,
+	"/kairos.v1.AiService/GetAiUsage":           auth.RoleViewer,
+	"/kairos.v1.AiService/GetTriage":            auth.RoleViewer,
+	"/kairos.v1.AiService/SubmitTriageFeedback": auth.RoleDeveloper,
+	"/kairos.v1.AiService/ListFailureGroups":    auth.RoleViewer,
+	"/kairos.v1.AiService/GetFailureGroup":      auth.RoleViewer,
+	"/kairos.v1.AiService/CreateIncidentNote":   auth.RoleDeveloper,
+	"/kairos.v1.AiService/SearchKnowledge":      auth.RoleViewer,
+	"/kairos.v1.AiService/ListDocuments":        auth.RoleViewer,
+	"/kairos.v1.AiService/UpsertDocument":       auth.RoleDeveloper,
+	"/kairos.v1.AiService/DraftSchedule":        auth.RoleViewer,
+	"/kairos.v1.AiService/AskCopilot":           auth.RoleViewer,
+	"/kairos.v1.AiService/ListCopilotSessions":  auth.RoleViewer,
+	"/kairos.v1.AiService/GetCopilotSession":    auth.RoleViewer,
 }
 
 var public = map[string]bool{procSignup: true, procLogin: true, "/kairos.v1.AuthService/Refresh": true}

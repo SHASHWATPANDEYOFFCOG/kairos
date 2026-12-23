@@ -47,15 +47,34 @@ func Text(s string) (string, int) {
 			return "[REDACTED:" + r.name + "]"
 		})
 	}
-	s = cardCandidate.ReplaceAllStringFunc(s, func(m string) string {
-		digits := strings.NewReplacer(" ", "", "-", "").Replace(m)
-		if luhn(digits) {
-			n++
-			return "[REDACTED:card]"
+	// Card candidates inside UUIDs (whose groups can be all digits) are ids,
+	// not card numbers: redacting them would break citations.
+	ids := uuidPattern.FindAllStringIndex(s, -1)
+	var b strings.Builder
+	last := 0
+	for _, loc := range cardCandidate.FindAllStringIndex(s, -1) {
+		digits := strings.NewReplacer(" ", "", "-", "").Replace(s[loc[0]:loc[1]])
+		if !luhn(digits) || overlaps(loc, ids) {
+			continue
 		}
-		return m
-	})
-	return s, n
+		b.WriteString(s[last:loc[0]])
+		b.WriteString("[REDACTED:card]")
+		last = loc[1]
+		n++
+	}
+	b.WriteString(s[last:])
+	return b.String(), n
+}
+
+var uuidPattern = regexp.MustCompile(`(?i)\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b`)
+
+func overlaps(loc []int, spans [][]int) bool {
+	for _, sp := range spans {
+		if loc[0] < sp[1] && sp[0] < loc[1] {
+			return true
+		}
+	}
+	return false
 }
 
 func luhn(d string) bool {

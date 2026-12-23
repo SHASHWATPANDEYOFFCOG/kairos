@@ -38,6 +38,7 @@ type Client struct {
 	Cluster   kairosv1connect.ClusterServiceClient
 	Cron      kairosv1connect.CronServiceClient
 	Workflows kairosv1connect.WorkflowServiceClient
+	AI        kairosv1connect.AiServiceClient
 }
 
 // NewClient returns a client authenticating with token (API key or JWT).
@@ -65,6 +66,7 @@ func NewClient(baseURL, token string, httpClient *http.Client) *Client {
 		Cluster:   kairosv1connect.NewClusterServiceClient(cc),
 		Cron:      kairosv1connect.NewCronServiceClient(cc),
 		Workflows: kairosv1connect.NewWorkflowServiceClient(cc),
+		AI:        kairosv1connect.NewAiServiceClient(cc),
 	}
 }
 

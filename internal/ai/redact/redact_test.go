@@ -114,3 +114,12 @@ func TestPayloadScrubsNested(t *testing.T) {
 		t.Errorf("path through a non-object must select nothing: %v", got)
 	}
 }
+
+func TestUUIDsSurvive(t *testing.T) {
+	// 4111-1111-1111-1111 is Luhn-valid; inside a UUID it is an id, not a card.
+	in := "see job 41111111-1111-1111-1111-111111111111 and card 4111 1111 1111 1111"
+	out, n := Text(in)
+	if n != 1 || out != "see job 41111111-1111-1111-1111-111111111111 and card [REDACTED:card]" {
+		t.Fatalf("got %q (%d)", out, n)
+	}
+}
