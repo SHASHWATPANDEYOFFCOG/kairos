@@ -35,7 +35,7 @@ type nodeRun struct {
 }
 
 // Run is an in-memory model of one workflow run. Its transitions are exactly
-// those of the SQL advancer (SPEC §6.7):
+// those of the SQL advancer (architecture §6.7):
 //
 //   - On a parent reaching succeeded or skipped, each child gets
 //     pending_deps-1 and, if the parent succeeded and the edge is taken,

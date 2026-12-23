@@ -124,7 +124,7 @@ func run(log *slog.Logger, nodeID string) error {
 		return err
 	case <-ctx.Done():
 	}
-	// Drain (SPEC §8 "Deploy"): stop dispatching, close streams, release
+	// Drain (architecture §8 "Deploy"): stop dispatching, close streams, release
 	// partition leases so peers take over immediately.
 	log.Info("draining")
 	sched.Drain()

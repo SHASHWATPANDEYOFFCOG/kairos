@@ -89,7 +89,7 @@ const searchDays = 8*366 + 1
 
 // Next returns the first fire strictly after `after`, evaluated in loc.
 //
-// DST semantics (SPEC §6.6, ADR-007):
+// DST semantics (architecture §6.6, ADR-007):
 //   - a wall time inside a spring-forward gap fires at the first instant after
 //     the gap (e.g. 02:30 on the New York spring-forward day fires at 03:00 EDT);
 //   - a wall time that occurs twice fires once, at its first occurrence.

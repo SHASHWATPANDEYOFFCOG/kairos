@@ -1,5 +1,5 @@
 // Command chaosctl runs a seeded chaos experiment against a real Kairos
-// cluster and checks the invariants in chaos/invariants (SPEC §8).
+// cluster and checks the invariants in chaos/invariants (architecture §8).
 //
 //	chaosctl run -seed 1 -duration 10m -bin ./bin -pg postgres://kairos_migrator:...@localhost:5432/postgres
 //

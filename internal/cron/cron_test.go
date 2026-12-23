@@ -106,7 +106,7 @@ func TestNextTable(t *testing.T) {
 	}
 }
 
-// Required by SPEC §6.6: "30 2 * * *" in America/New_York fires exactly once on
+// Required by architecture §6.6: "30 2 * * *" in America/New_York fires exactly once on
 // the spring-forward and fall-back days; Asia/Kolkata is the no-DST baseline.
 func TestDSTNewYork(t *testing.T) {
 	ny := mustLoc(t, "America/New_York")

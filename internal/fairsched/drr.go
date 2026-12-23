@@ -1,5 +1,5 @@
 // Package fairsched picks which (tenant, queue) flow dispatches next, using
-// weighted deficit round robin (SPEC §6.4). Every job costs one unit.
+// weighted deficit round robin (architecture §6.4). Every job costs one unit.
 //
 // DRR in one paragraph: flows with work sit in a ring. When a flow's turn
 // starts it earns weight×quantum credit ("deficit"). It dispatches one job per

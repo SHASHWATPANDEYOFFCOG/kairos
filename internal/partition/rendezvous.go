@@ -1,6 +1,6 @@
 // Package partition holds the pure parts of partition ownership: which live
 // node *should* own each partition (rendezvous hashing) and the local lease
-// safety deadline. The database lease/fencing code lands in Phase 5.
+// safety deadline. The database lease and fencing code lives in internal/scheduler.
 package partition
 
 import (
@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-// NumPartitions is fixed by SPEC §6.1 and the partitions.id CHECK constraint.
+// NumPartitions is fixed by architecture §6.1 and the partitions.id CHECK constraint.
 const NumPartitions = 64
 
 // score is the rendezvous ("highest random weight") hash of (node, partition).
@@ -69,7 +69,7 @@ func Desired(me string, live []string) []int {
 // SafetyDeadline is the instant after which a node must stop acting on a
 // partition, measured locally. lastRenew must come from time.Now() so it
 // carries Go's monotonic clock reading: comparisons against it are immune to
-// wall-clock jumps (NTP steps, manual changes). SPEC §6.1: renew + TTL − margin.
+// wall-clock jumps (NTP steps, manual changes). architecture §6.1: renew + TTL − margin.
 func SafetyDeadline(lastRenew time.Time, ttl, margin time.Duration) time.Time {
 	return lastRenew.Add(ttl - margin)
 }

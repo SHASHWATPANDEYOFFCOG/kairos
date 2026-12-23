@@ -1,5 +1,5 @@
 -- +goose Up
--- Core scheduler schema (SPEC §4): jobs, attempts, events, partitions,
+-- Core scheduler schema (architecture §4): jobs, attempts, events, partitions,
 -- membership, cron and workflows. Tenant tables get RLS for kairos_api;
 -- kairos_scheduler (BYPASSRLS) runs the partition-owned loops.
 
@@ -66,8 +66,8 @@ CREATE TABLE job_events (
   actor text NOT NULL,
   at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (id, at)) PARTITION BY RANGE (at);
--- Daily partitions are future work (PROGRESS debt); the default partition
--- keeps inserts working meanwhile.
+-- The default partition takes every row; daily partitions can be attached
+-- later without changing writers.
 CREATE TABLE job_events_default PARTITION OF job_events DEFAULT;
 CREATE INDEX job_events_job ON job_events (job_id, at);
 

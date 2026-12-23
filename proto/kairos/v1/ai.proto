@@ -4,7 +4,7 @@ package kairos.v1;
 
 import "google/protobuf/timestamp.proto";
 
-// The AI operations layer (SPEC §7). Every RPC here is read-only with respect
+// The AI operations layer (architecture §7). Every RPC here is read-only with respect
 // to scheduler state: the Copilot proposes actions as cards, and a human runs
 // them through the normal RPCs under their own role.
 

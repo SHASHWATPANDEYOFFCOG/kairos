@@ -10,7 +10,7 @@ import (
 	"pgregory.net/rapid"
 )
 
-// Differential test (SPEC §6.6, ADR-007): our parser must agree with
+// Differential test (architecture §6.6, ADR-007): our parser must agree with
 // robfig/cron/v3 on random expressions, except for the intended differences
 // listed in differences_test.go. robfig is imported only here, in tests.
 
@@ -114,7 +114,7 @@ func TestDifferentialAgainstRobfig(t *testing.T) {
 	})
 }
 
-// Property (SPEC §13): next-fire is strictly increasing.
+// Property (architecture §13): next-fire is strictly increasing.
 func TestNextMonotonic(t *testing.T) {
 	ny, err := time.LoadLocation("America/New_York")
 	if err != nil {

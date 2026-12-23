@@ -14,7 +14,7 @@ import (
 // SignatureHeader carries `t=<unix>,v1=<hex HMAC-SHA256(secret, t + "." + body)>`.
 const SignatureHeader = "Kairos-Signature"
 
-// MaxSignatureAge is how old a timestamp receivers accept (SPEC §6.8).
+// MaxSignatureAge is how old a timestamp receivers accept (architecture §6.8).
 const MaxSignatureAge = 5 * time.Minute
 
 // Signer signs callbacks with the tenant's current secret.

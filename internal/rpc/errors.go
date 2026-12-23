@@ -19,7 +19,7 @@ func requestID(ctx context.Context) string {
 	return id
 }
 
-// newErr builds a client-visible error carrying the request id (SPEC §5).
+// newErr builds a client-visible error carrying the request id (architecture §5).
 // Connect v2 sends only locally built *connect.Error values to clients, so
 // internal error text can't leak by accident.
 func newErr(ctx context.Context, code connect.Code, format string, args ...any) error {

@@ -11,7 +11,7 @@ import (
 	"time"
 )
 
-// SSRF table (SPEC §6.8): every encoding of an internal address must be refused.
+// SSRF table (architecture §6.8): every encoding of an internal address must be refused.
 func TestIsBlockedTable(t *testing.T) {
 	blocked := []string{
 		"127.0.0.1", "127.255.255.254", "10.1.2.3", "172.16.0.1", "172.31.255.255", "192.168.1.1",

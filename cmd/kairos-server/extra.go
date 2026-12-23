@@ -23,7 +23,7 @@ func envOr(name, def string) string {
 	return def
 }
 
-// buildAI assembles the AI layer (SPEC §7). Tenants opt in individually;
+// buildAI assembles the AI layer (architecture §7). Tenants opt in individually;
 // with no provider configured every feature runs on the in-process local
 // provider and nothing leaves the deployment.
 //

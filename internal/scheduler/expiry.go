@@ -10,7 +10,7 @@ import (
 )
 
 // expiryLoop returns expired job leases to scheduled with backoff, or marks
-// them dead/cancelled (SPEC §6.5). Each partition is its own fenced tx.
+// them dead/cancelled (architecture §6.5). Each partition is its own fenced tx.
 func (s *Scheduler) expiryLoop(ctx context.Context) {
 	for s.sleepOrDone(ctx, s.cfg.ExpiryEvery) {
 		if s.paused() {

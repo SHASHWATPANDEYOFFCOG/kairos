@@ -1,4 +1,4 @@
--- Phase 1 foundations: runtime roles, tenancy/auth tables, queues, row-level security.
+-- Foundations: runtime roles, tenancy/auth tables, queues, row-level security.
 -- Forward-only: never edit this file once applied; add a new migration instead.
 
 -- +goose Up
@@ -165,7 +165,7 @@ GRANT USAGE ON SCHEMA public TO kairos_api, kairos_scheduler;
 GRANT SELECT, INSERT, UPDATE ON tenants, users, memberships, api_keys, refresh_tokens, signing_secrets, queues TO kairos_api;
 GRANT DELETE ON memberships, signing_secrets TO kairos_api;
 GRANT SELECT, INSERT ON audit_log TO kairos_api;     -- append-only for the API
-GRANT SELECT, UPDATE ON queues TO kairos_scheduler;   -- inflight counter (Phase 2)
+GRANT SELECT, UPDATE ON queues TO kairos_scheduler;   -- inflight counter
 
 -- +goose Down
 DROP FUNCTION IF EXISTS auth_lookup_refresh_token(text);

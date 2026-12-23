@@ -42,9 +42,9 @@ type aiEnv struct {
 }
 
 var corpus = fstest.MapFS{
-	"runbooks/poison-jobs.md": {Data: []byte("# Poison jobs\n\nA job fails every attempt for the same reason, burns its retries and lands in the DLQ.\n\n## Fix\n\nFind the payload field the handler rejects, fix the handler, then replay the fingerprint group.\n")},
+	"runbooks/poison-jobs.md":       {Data: []byte("# Poison jobs\n\nA job fails every attempt for the same reason, burns its retries and lands in the DLQ.\n\n## Fix\n\nFind the payload field the handler rejects, fix the handler, then replay the fingerprint group.\n")},
 	"runbooks/downstream-outage.md": {Data: []byte("# Downstream dependency outage\n\nConnection refused or connection reset errors on every attempt mean the dependency was down for the whole retry window.\n\n## Fix\n\nWait for the dependency to recover, then replay the dead jobs. Retrying sooner fails the same way.\n")},
-	"adr/001-postgres-only.md": {Data: []byte("# ADR-001: PostgreSQL is the only stateful dependency\n\nKairos keeps jobs, leases and embeddings in PostgreSQL so recovery is one backup.\n")},
+	"adr/001-postgres-only.md":      {Data: []byte("# ADR-001: PostgreSQL is the only stateful dependency\n\nKairos keeps jobs, leases and embeddings in PostgreSQL so recovery is one backup.\n")},
 }
 
 func newAIEnv(t *testing.T) aiEnv {

@@ -69,7 +69,7 @@ func Notify(ctx context.Context, qs *q.Queries, due []Due) error {
 }
 
 // DeadHook runs in the same transaction as a job moving to dead. The AI layer
-// sets it to enqueue _ai.triage (SPEC §7.6: a transactional outbox for free).
+// sets it to enqueue _ai.triage (architecture §7.6: a transactional outbox for free).
 var DeadHook func(ctx context.Context, qs *q.Queries, job q.Job) error
 
 // AfterTerminal applies the consequences of a job reaching a terminal state:
@@ -101,7 +101,7 @@ func AfterTerminal(ctx context.Context, qs *q.Queries, job q.Job, a Actor) ([]Du
 	return due, finishRunIfDone(ctx, qs, run)
 }
 
-// advance is Kahn's algorithm run incrementally by the database (SPEC §6.7).
+// advance is Kahn's algorithm run incrementally by the database (architecture §6.7).
 // It uses an explicit stack rather than recursion so a long skipped chain
 // cannot blow the Go stack.
 func advance(ctx context.Context, qs *q.Queries, parent q.Job, a Actor) ([]Due, error) {

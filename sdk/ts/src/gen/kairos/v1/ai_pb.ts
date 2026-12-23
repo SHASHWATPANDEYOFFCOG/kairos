@@ -379,7 +379,7 @@ export type GetTriageResponse = Message<"kairos.v1.GetTriageResponse"> & {
   triage?: Triage | undefined;
 
   /**
-   * ready | pending | disabled | not_dead
+   * ready | pending | failed | unavailable (died before AI was enabled) | disabled | not_dead
    *
    * @generated from field: string status = 2;
    */

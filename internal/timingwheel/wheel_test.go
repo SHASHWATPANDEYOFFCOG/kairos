@@ -59,7 +59,7 @@ func TestPastDeadlineFiresNextAdvance(t *testing.T) {
 	}
 }
 
-// Property (SPEC §13): every timer fires exactly once and never before its
+// Property (architecture §13): every timer fires exactly once and never before its
 // deadline, regardless of how irregularly Advance is called (including jumps
 // larger than the whole wheel, as after a long GC pause).
 func TestFiresOnceNeverEarly(t *testing.T) {

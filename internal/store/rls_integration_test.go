@@ -62,7 +62,7 @@ func seed(t *testing.T, pool *pgxpool.Pool) (a, b uuid.UUID) {
 	return a, b
 }
 
-// SPEC §4 and Phase 1 gate: a query with its WHERE deliberately removed still
+// architecture §4: a query with its WHERE deliberately removed still
 // cannot read another tenant's rows.
 func TestRLSUnfilteredQueryReturnsZeroForeignRows(t *testing.T) {
 	pool := storetest.New(t)

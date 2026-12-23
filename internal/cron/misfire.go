@@ -14,7 +14,7 @@ const (
 	MisfireFireAll  MisfirePolicy = "fire_all"
 )
 
-// FireAllCap bounds catch-up under fire_all (SPEC §6.6).
+// FireAllCap bounds catch-up under fire_all (architecture §6.6).
 const FireAllCap = 100
 
 // SkipWindow: under skip, the latest due time still fires if it is at most

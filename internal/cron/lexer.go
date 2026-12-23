@@ -1,4 +1,4 @@
-// Package cron is Kairos's own cron implementation (SPEC §6.6): a lexer and
+// Package cron is Kairos's own cron implementation (architecture §6.6): a lexer and
 // recursive-descent parser for 5-field expressions and @macros, a typed AST,
 // next-fire computation in a time.Location with documented DST semantics, and
 // misfire planning. robfig/cron/v3 is imported only by tests, as an oracle.

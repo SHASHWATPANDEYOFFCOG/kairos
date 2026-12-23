@@ -12,7 +12,7 @@ import (
 func jsonMarshal(v any) ([]byte, error) { return json.Marshal(v) }
 
 // membershipLoop heartbeats the node row and manages partition leases every
-// RenewEvery (SPEC §6.1): renew what we own and still want, release what we
+// RenewEvery (architecture §6.1): renew what we own and still want, release what we
 // own but no longer want, acquire what we want and is free or expired.
 func (s *Scheduler) membershipLoop(ctx context.Context) {
 	for {

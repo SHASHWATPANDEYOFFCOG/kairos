@@ -239,7 +239,7 @@ func (e *experiment) writeReport(rep *report) (string, error) {
 	for _, ev := range rep.Timeline {
 		fmt.Fprintf(&b, "| %s | %s | %s | %s |\n", ev.At.Round(time.Second), ev.Fault, ev.Target, ev.Detail)
 	}
-	b.WriteString("\nThis harness runs on one machine without Docker. Postgres faults go through chaosctl's own TCP proxy (standing in for Toxiproxy), and kills are `TerminateProcess`/`SIGKILL`. The callback, TS-worker and LLM-outage legs from SPEC §8 are not part of this run.\n")
+	b.WriteString("\nThis harness runs on one machine without Docker. Postgres faults go through chaosctl's own TCP proxy (standing in for Toxiproxy), and kills are `TerminateProcess`/`SIGKILL`. The callback, TS-worker and LLM-outage legs from architecture §8 are not part of this run.\n")
 	if err := os.WriteFile(base+".md", []byte(b.String()), 0o644); err != nil {
 		return "", err
 	}

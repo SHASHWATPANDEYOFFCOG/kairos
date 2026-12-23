@@ -1,8 +1,8 @@
 // Package dag validates workflow definitions (cycle detection with the cycle
 // path, topological order, size and sleep checks, branch expressions) and
 // holds a pure in-memory model of run advancement. The model mirrors the SQL
-// advancer in SPEC §6.7 so its semantics can be property-tested without a
-// database; the transactional SQL version lands with the Phase 7 store code.
+// advancer in architecture §6.7 so its semantics can be property-tested without a
+// database.
 package dag
 
 import (
@@ -22,7 +22,7 @@ const (
 	KindBranch NodeKind = "branch" // a task whose result feeds children's `when`
 )
 
-// MaxNodes is the registration limit (SPEC §6.7, §9).
+// MaxNodes is the registration limit (architecture §6.7, §9).
 const MaxNodes = 500
 
 // Node is one node of a workflow definition (the JSON stored in workflows.definition).

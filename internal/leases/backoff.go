@@ -1,5 +1,5 @@
-// Package leases holds the pure parts of job leasing; the fenced SQL (dispatch,
-// heartbeat extension, expiry scan) arrives with the Phase 2 store code.
+// Package leases holds the pure parts of job leasing. The fenced SQL (dispatch,
+// heartbeat extension, expiry scan) lives in internal/scheduler and internal/jobs.
 package leases
 
 import (
@@ -10,7 +10,7 @@ import (
 // Backoff returns the retry delay before attempt n+1 after n failed attempts,
 // using "full jitter": uniform in [0, min(max, base·2^(n-1))]. Full jitter
 // spreads a thundering herd of simultaneous failures evenly over the window
-// instead of re-synchronising them (SPEC §6.5, §8).
+// instead of re-synchronising them (architecture §6.5, §8).
 func Backoff(failedAttempts int, base, maxDelay time.Duration, r *rand.Rand) time.Duration {
 	if failedAttempts < 1 || base <= 0 {
 		return 0
@@ -42,7 +42,7 @@ const (
 	Cancel                // deadline passed: never start after it
 )
 
-// Decide applies SPEC §6.5: a past deadline cancels instead of retrying;
+// Decide applies architecture §6.5: a past deadline cancels instead of retrying;
 // non-retryable failures and exhausted attempts go dead.
 func Decide(attempts, maxAttempts int, retryable bool, deadline *time.Time, nextRunAt time.Time) Outcome {
 	switch {

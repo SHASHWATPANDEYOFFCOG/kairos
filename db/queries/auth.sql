@@ -1,5 +1,5 @@
 -- Every tenant-scoped query also filters by tenant_id explicitly. RLS is the
--- backstop; the WHERE clause is the first line (defence in depth, SPEC §4).
+-- backstop; the WHERE clause is the first line (defence in depth, architecture §4).
 
 -- name: CreateTenant :one
 INSERT INTO tenants (id, name) VALUES (@id, @name) RETURNING *;

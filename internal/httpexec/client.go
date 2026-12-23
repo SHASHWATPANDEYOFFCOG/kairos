@@ -13,7 +13,7 @@ import (
 	"time"
 )
 
-// Limits from SPEC §6.8.
+// Limits from architecture §6.8.
 const (
 	MaxRedirects     = 3
 	MaxResponseBytes = 1 << 20 // 1 MB

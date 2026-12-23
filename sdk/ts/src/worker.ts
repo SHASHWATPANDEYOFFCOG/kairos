@@ -1,6 +1,6 @@
 // Worker: long-polls every live node, runs handlers with bounded concurrency,
 // heartbeats leases every timeout/3, aborts a handler whose lease is lost, and
-// reports Complete or Fail with the lease token (SPEC §6.4). Same semantics
+// reports Complete or Fail with the lease token (architecture §6.4). Same semantics
 // as sdk/go/worker.go.
 import { ConnectError, Code } from "@connectrpc/connect";
 import type { JsonObject, JsonValue } from "@bufbuild/protobuf";

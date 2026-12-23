@@ -1,6 +1,6 @@
 package dag
 
-// Branch-expression language (SPEC §6.7). It has its own lexer and
+// Branch-expression language (architecture §6.7). It has its own lexer and
 // recursive-descent parser; nothing is ever passed to eval or a script engine.
 //
 //	expr       := or

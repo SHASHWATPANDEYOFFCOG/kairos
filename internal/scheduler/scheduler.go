@@ -1,5 +1,5 @@
 // Package scheduler runs the partition-owned loops of one kairos-server node
-// (SPEC §3 "Inside one node"): membership heartbeats, partition leases,
+// (architecture §3 "Inside one node"): membership heartbeats, partition leases,
 // the timing wheel that promotes due jobs, weighted-fair dispatch to polling
 // workers, lease expiry, and the cron firer.
 //
@@ -28,7 +28,7 @@ import (
 	"github.com/shashwatpandeyoffcog/kairos/internal/timingwheel"
 )
 
-// Config holds the tunables from SPEC §14.
+// Config holds the tunables from architecture §11.
 type Config struct {
 	NodeID        string
 	RPCAddr       string
@@ -44,7 +44,7 @@ type Config struct {
 	MaxDueRefills int32
 }
 
-// Defaults fills unset fields with SPEC values.
+// Defaults fills unset fields with the documented values.
 func (c Config) Defaults() Config {
 	set := func(d *time.Duration, v time.Duration) {
 		if *d == 0 {
@@ -154,7 +154,7 @@ func (s *Scheduler) Run(ctx context.Context) error {
 	return nil
 }
 
-// Drain stops dispatching new work (SIGTERM, SPEC §8 "Deploy").
+// Drain stops dispatching new work (SIGTERM, architecture §8 "Deploy").
 func (s *Scheduler) Drain() { s.draining.Store(true) }
 
 // Pause simulates a stop-the-world pause of d (chaos only).

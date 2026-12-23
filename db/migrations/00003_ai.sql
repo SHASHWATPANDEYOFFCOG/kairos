@@ -1,5 +1,5 @@
 -- +goose Up
--- AI and RAG layer (SPEC §5, §7). pgvector stores embeddings next to the data
+-- AI and RAG layer (architecture §5, §7). pgvector stores embeddings next to the data
 -- they describe, so retrieval runs under the same RLS policies as everything else.
 CREATE EXTENSION IF NOT EXISTS vector;
 

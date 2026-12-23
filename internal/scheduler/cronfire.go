@@ -24,7 +24,7 @@ type JobTemplate struct {
 
 // cronLoop fires due schedules on owned partitions exactly once per fire
 // time: INSERT INTO cron_fires ... ON CONFLICT DO NOTHING decides the race,
-// and the job is inserted only when that insert won (SPEC §6.6).
+// and the job is inserted only when that insert won (architecture §6.6).
 func (s *Scheduler) cronLoop(ctx context.Context) {
 	for s.sleepOrDone(ctx, s.cfg.CronEvery) {
 		if s.paused() {

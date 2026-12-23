@@ -38,7 +38,7 @@ func TestDrainsBacklogExactly(t *testing.T) {
 	}
 }
 
-// The SPEC §15 Phase 3 scenario: two tenants weighted 3:1 under saturation.
+// The fairness scenario: two tenants weighted 3:1 under saturation.
 func TestThreeToOneShare(t *testing.T) {
 	s := New(1)
 	_ = s.SetWeight("tenantA/q", 3)
@@ -75,7 +75,7 @@ func TestVetoSkipsWithoutStarving(t *testing.T) {
 	}
 }
 
-// Property (SPEC §13 "DRR shares converge to weights"): with every flow
+// Property (architecture §13 "DRR shares converge to weights"): with every flow
 // permanently backlogged, after N picks each flow's count is within one round
 // of credit (Σweights × quantum) of its ideal N·w/W. That bound is the stated
 // tolerance; it is what DRR guarantees, not an empirical fudge factor.

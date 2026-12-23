@@ -465,9 +465,9 @@ func (s *JobServer) ListDeadJobs(ctx context.Context, req *v1.ListDeadJobsReques
 	return resp, nil
 }
 
-// ReplayDeadJobs resets attempts and reschedules matching dead jobs in
-// batches of 500, capped at 10,000. It runs synchronously (each batch is its
-// own transaction) rather than as a background operation; see PROGRESS.
+// ReplayDeadJobs gives matching dead jobs a fresh retry budget (ADR-015) and
+// reschedules them in batches of 500, capped at 10,000. It runs synchronously
+// (each batch is its own transaction), so the caller sees the final count.
 func (s *JobServer) ReplayDeadJobs(ctx context.Context, req *v1.ReplayDeadJobsRequest) (*v1.ReplayDeadJobsResponse, error) {
 	p := principal(ctx)
 	var ids []uuid.UUID

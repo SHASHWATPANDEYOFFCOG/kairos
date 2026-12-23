@@ -23,7 +23,7 @@ import (
 	"github.com/shashwatpandeyoffcog/kairos/internal/tenancy"
 )
 
-// MaxPollDuration bounds one Poll stream (SPEC §5: the SDK reconnects).
+// MaxPollDuration bounds one Poll stream (architecture §5: the SDK reconnects).
 var MaxPollDuration = 60 * time.Second
 
 // WorkerServer implements kairos.v1.WorkerService.

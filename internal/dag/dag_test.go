@@ -211,7 +211,7 @@ func TestCyclesAlwaysDetected(t *testing.T) {
 	})
 }
 
-// Property (SPEC §13): simulate random runs. No node is ever scheduled before
+// Property (architecture §13): simulate random runs. No node is ever scheduled before
 // all its parents are terminal, no node runs when every parent was skipped or
 // had its branch edge not taken, no child of a dead node runs, and every run
 // terminates with all nodes terminal.
@@ -275,7 +275,7 @@ func TestRunSemantics(t *testing.T) {
 	})
 }
 
-// The dunning shape from SPEC scenario 2: charge (branch) -> on failure sleep
+// The dunning shape from the dunning example: charge (branch) -> on failure sleep
 // then retry; on success email. The not-taken side is skipped, and the skip
 // propagates through the sleep to the retry.
 func TestBranchAndSkipPropagation(t *testing.T) {

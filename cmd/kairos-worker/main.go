@@ -1,4 +1,4 @@
-// Command kairos-worker is the first-party worker (SPEC §6.8). It runs the
+// Command kairos-worker is the first-party worker (architecture §6.8). It runs the
 // `http.request` handler: outbound callbacks go through the SSRF-checked dialer
 // and are HMAC-signed with the tenant's current signing secret, which it
 // re-reads from the server every minute so rotations take effect without a restart.

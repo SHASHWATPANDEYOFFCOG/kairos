@@ -2,7 +2,7 @@ package cron
 
 import "strings"
 
-// Intended differences from robfig/cron/v3 (SPEC §6.6 requires them listed in
+// Intended differences from robfig/cron/v3 (architecture §6.6 requires them listed in
 // a test file). The differential test skips expressions that hit one.
 //
 //  1. Day-field "star" detection. We follow Vixie cron: a day field is

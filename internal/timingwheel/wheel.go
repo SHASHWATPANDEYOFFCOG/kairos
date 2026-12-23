@@ -1,5 +1,5 @@
 // Package timingwheel is the in-memory index of jobs due within the next
-// horizon (SPEC §6.3: 100 ms ticks × 600 slots = 60 s) for owned partitions.
+// horizon (architecture §6.3: 100 ms ticks × 600 slots = 60 s) for owned partitions.
 //
 // It is deliberately clock-free: callers pass "now" to Advance. In production
 // a ticker drives it; in tests we drive it with synthetic times, which makes

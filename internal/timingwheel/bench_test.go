@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-// SPEC §6.3 / §13: wheel vs container/heap at 10k and 100k timers.
+// architecture §6.3 / §13: wheel vs container/heap at 10k and 100k timers.
 // Each iteration inserts n timers spread over the horizon, then expires them all.
 
 type item struct {

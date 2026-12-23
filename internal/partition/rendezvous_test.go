@@ -48,7 +48,7 @@ func TestDesiredCoversAll(t *testing.T) {
 	}
 }
 
-// Property (SPEC §13): removing one node moves only that node's partitions,
+// Property (architecture §13): removing one node moves only that node's partitions,
 // and adding one node moves partitions only *to* the new node.
 func TestMinimalMovement(t *testing.T) {
 	rapid.Check(t, func(t *rapid.T) {

@@ -2,7 +2,7 @@ package fairsched
 
 import "time"
 
-// TokenBucket is a per-node rate limiter. SPEC §6.4 sizes each node's bucket at
+// TokenBucket is a per-node rate limiter. architecture §6.4 sizes each node's bucket at
 // rate × owned_partitions / 64, so the cluster-wide limit is approximate: if
 // ready jobs are unevenly spread across partitions, a node can be idle while
 // another is throttled, so the effective global rate can fall below the limit,

@@ -1,5 +1,5 @@
 // Package callback is the `http.request` job handler run by kairos-worker
-// (SPEC §6.8). The server never makes outbound HTTP calls for tenants. All
+// (architecture §6.8). The server never makes outbound HTTP calls for tenants. All
 // egress happens here, through httpexec's SSRF-checked dialer, signed with the
 // tenant's callback secret.
 package callback

@@ -1,4 +1,4 @@
-// Package httpexec executes `http.request` jobs for kairos-worker (SPEC §6.8):
+// Package httpexec executes `http.request` jobs for kairos-worker (architecture §6.8):
 // an SSRF-safe HTTP client and HMAC-signed callbacks.
 //
 // The central idea: checking the URL is not enough, because a hostname can

@@ -85,7 +85,7 @@ type CreateTenantParams struct {
 }
 
 // Every tenant-scoped query also filters by tenant_id explicitly. RLS is the
-// backstop; the WHERE clause is the first line (defence in depth, SPEC §4).
+// backstop; the WHERE clause is the first line (defence in depth, architecture §4).
 func (q *Queries) CreateTenant(ctx context.Context, arg CreateTenantParams) (Tenant, error) {
 	row := q.db.QueryRow(ctx, createTenant, arg.ID, arg.Name)
 	var i Tenant
