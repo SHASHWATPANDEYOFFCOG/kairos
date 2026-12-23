@@ -2,7 +2,7 @@
 COMPOSE := docker compose -f deploy/compose/docker-compose.yml
 SEED ?= 1
 
-.PHONY: up down migrate generate lint test test-integration cover eval chaos bench demo
+.PHONY: up down migrate generate build server worker web demo lint test test-integration cover chaos
 
 up:
 	$(COMPOSE) up -d --wait
@@ -22,14 +22,38 @@ migrate:
 generate:
 	buf lint
 	buf generate
-	@echo "(sqlc arrives with the first migrations)"
+	cd sdk/ts && buf generate ../../proto --template buf.gen.yaml
+	sqlc generate
+
+build:
+	go build -o bin/ ./cmd/...
+
+# Local development: run each in its own terminal after `make up migrate`.
+DATABASE_URL_API ?= postgres://kairos_api:kairos_dev_only@localhost:5432/kairos?sslmode=disable
+DATABASE_URL_SCHEDULER ?= postgres://kairos_scheduler:kairos_dev_only@localhost:5432/kairos?sslmode=disable
+JWT_SIGNING_KEY ?= local-development-signing-key-change-me
+export DATABASE_URL_API DATABASE_URL_SCHEDULER JWT_SIGNING_KEY
+
+server:
+	INSECURE_COOKIES=true go run ./cmd/kairos-server
+
+# KAIROS_TOKEN must be a worker-scoped API key (Settings → API keys).
+worker:
+	go run ./cmd/kairos-worker
+
+web:
+	pnpm -C apps/web install && pnpm -C apps/web dev
+
+# Seeds a demo tenant (demo@kairos.dev) with queues, workflows, a schedule and
+# failing jobs, and runs a worker for 90 s. Needs `make server` running.
+demo:
+	go run ./cmd/kairos-demo
 
 lint:
 	go vet ./...
 	golangci-lint run ./...
 
-# -race needs cgo + a 64-bit gcc whose install path has no spaces
-# (on this Windows machine: C:\kdev\mingw64\bin first on PATH).
+# -race needs cgo and a 64-bit C compiler.
 test:
 	go test -race ./...
 
@@ -41,5 +65,6 @@ cover:
 test-integration:
 	go test -race -tags=integration -count=1 ./...
 
-eval chaos bench demo:
-	@echo "$@ is not implemented yet (see docs/PROGRESS.md)"; exit 1
+# Seeded fault injection against real processes; writes a report to chaos/results.
+chaos: build
+	go run ./cmd/chaosctl run -seed $(SEED) -bin bin -pg "$(DATABASE_URL_MIGRATOR)"

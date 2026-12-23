@@ -1,8 +1,9 @@
-# Phase 0: Postgres 18 + pgvector only. Server replicas, workers and observability arrive in later phases.
+# PostgreSQL 18 with pgvector for development and CI. kairos-server, workers and
+# the dashboard run on the host (see the Makefile) so they rebuild quickly.
 name: kairos
 services:
   postgres:
-    image: pgvector/pgvector:1.0.0-pg18   # pinned 2026-12-20 (Docker Hub tag verified)
+    image: pgvector/pgvector:1.0.0-pg18
     environment:
       POSTGRES_DB: kairos
       POSTGRES_USER: kairos_migrator
